@@ -1,6 +1,7 @@
-mishary_afasy_cal_wbw.db|1|Mishary Alafasy California|مشاري العفاسي -كاليفورنيا|حفص عن عاصم
+mishary_afasy_cal_wbw.db|1|Mishary Alafasy California|مشاري العفاسي _كاليفورنيا|حفص عن عاصم
 ahmed_anwar_wbw.db|1|Ahmed Anwar|أحمد أنور|حفص عن عاصم
 ahmed_ajami_wbw.db|1|Ahmed Ajami|أحمد العجمي|حفص عن عاصم
 yassin_eljazairy_wbw.db|1|Yassin Eljazairy|ياسين فقيه الجزائري|ورش عن نافع
 ibrahim_dossery-wbw.db|1|Ibrahim Dossery|ابراهيم الدوسري|حفص عن عاصم
-mishary_afasy_12_wbw.db|1|Mishary Alafasy yusuf|مشاري العفاسي -يوسف|حفص عن عاصم
+mishary_afasy_12_wbw.db|1|Mishary Alafasy yusuf|مشاري العفاسي _يوسف|حفص عن عاصم
+mishary_afasy_old_wbw.db|1|Mishary Alafasy rare|مشاري العفاسي _نادرة|حفص عن عاصم
