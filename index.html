@@ -914,6 +914,16 @@ body.portrait-listen-compact .tabs,
 body.portrait-listen-compact .playerbar,
 body.portrait-listen-compact #view-listen > .panel{display:none !important}
 body.portrait-listen-compact .shell{padding-bottom:18px}
+
+/* جولة التلميحات */
+.mihrab-tour{position:fixed;inset:0;z-index:200000;direction:rtl;touch-action:none}
+.mihrab-tour-ring{position:fixed;border-radius:12px;box-shadow:0 0 0 3px var(--gold),0 0 0 9999px rgba(0,0,0,.68);pointer-events:none}
+.mihrab-tour-box{position:fixed;width:min(350px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;touch-action:pan-y;background:var(--panel);color:var(--text);border:1px solid var(--gold-dim);border-radius:14px;box-shadow:0 12px 45px rgba(0,0,0,.5);padding:15px;font-family:var(--font-ui);line-height:1.8}
+.mihrab-tour-heading{font-size:16px;font-weight:700;color:var(--gold)}
+.mihrab-tour-text{font-size:14px;margin:6px 0;color:var(--text)}
+.mihrab-tour-count{font-size:12px;color:var(--muted);margin-bottom:7px}
+.mihrab-tour-actions{display:flex;gap:7px;flex-wrap:wrap}.mihrab-tour-actions button{border:1px solid var(--line);border-radius:9px;background:var(--panel-2);color:var(--text);padding:7px 13px;cursor:pointer;font:inherit;font-size:13px}.mihrab-tour-actions button:disabled{opacity:.45}.mihrab-tour-actions .mihrab-tour-next{background:var(--gold);color:#17251f;border-color:transparent;font-weight:700}.mihrab-tour-actions button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+
 </style>
 </head>
 <body>
@@ -6854,6 +6864,75 @@ THE SOFTWARE.
   }
 
   /* --------------------------------- help --------------------------------- */
+  /* جولة محراب: إرشادات مستقلة، تحفظ الإكمال محليًا ويمكن إعادتها من المساعدة. */
+  let mihrabTour = null;
+  function tourVisible(el) {
+    if(!el || !el.isConnected || !el.getClientRects().length)return false;
+    const cs=getComputedStyle(el),r=el.getBoundingClientRect();
+    return cs.display!=='none' && cs.visibility!=='hidden' && r.width>0 && r.height>0;
+  }
+  function tourTarget(step) {
+    for(const selector of step.selectors){const el=document.querySelector(selector);if(tourVisible(el))return el;}
+    return null;
+  }
+  function endMihrabTour() {
+    const t=mihrabTour;if(!t)return;
+    mihrabTour=null;store.set('mihrabTipsSeen1',true);
+    window.removeEventListener('resize',t.reposition);window.removeEventListener('scroll',t.reposition,true);
+    document.removeEventListener('keydown',t.keydown,true);t.root.remove();
+    if(t.changedLandscape){landscapeRevealed=t.landscapeBefore;updateLandscapeView();}
+    if(t.oldFocus?.isConnected && t.oldFocus.focus)try{t.oldFocus.focus({preventScroll:true})}catch(_){}
+  }
+  function startMihrabTour() {
+    if(mihrabTour)return;
+    if(S.view!=='listen')setView('listen');
+    if(els.sidebar?.classList.contains('open'))closeSidebar();
+    const landscapeBefore=landscapeRevealed;
+    const changedLandscape=!!landscapeMedia && !landscapeRevealed;
+    if(changedLandscape){landscapeRevealed=true;updateLandscapeView();}
+    const steps=[
+      {selectors:['#btnMenu','#recSearch'],title:'اختيار القارئ',text:'افتح قائمة القرّاء، وابحث بالاسم أو صفِّ حسب الرواية والمصدر والبلد. اختر القارئ والتسجيل الذي تريده.'},
+      {selectors:['.surah-card'],title:'اختيار السورة',text:'اختر سورة من البطاقات. السورة غير المتوفرة لمبتها منطفئة ولا يظهر لها رمز التشغيل. يمكنك ترتيب السور أو تصفيتها حسب الجزء.'},
+      {selectors:['#heroPlay'],title:'التشغيل والتنقّل',text:'اضغط تشغيل أو إيقاف. الزران بجوار التشغيل ينتقلان بين الآيات، أما السابق والتالي في الشريط السفلي فينتقلان بين السور.'},
+      {selectors:['#ticker'],title:'الآية ومعاني الكلمات',text:'تظهر الآية متزامنة مع التلاوة عند توفر التوقيتات. اضغط كلمة لسماعها وعرض معناها عند توفره، أو اضغط إطار الآية لخياراتها.'},
+      {selectors:['#hlSeg'],title:'طريقة التظليل',text:'اختر كلمة أو حرفًا أو آية. في وضع آية تظهر الكلمات كاملة ويتغيّر لون الكلمة الجارية فقط. تظليل الحرف تقديري.'},
+      {selectors:['#verseSizePlus'],title:'حجم الآيات',text:'استخدم + و− لتكبير الآية وتصغيرها؛ يُحفظ الحجم المختار. تتوفر هذه الأزرار في Windows وHTML.'},
+      {selectors:['#heroJump'],title:'الذهاب إلى آية',text:'اضغط «إلى آية»، ثم ابحث برقم الآية أو كلمة منها واختر النتيجة للانتقال إليها.'},
+      {selectors:['#heroSmart'],title:'مشاركة الآية',text:'افتح المشاركة لاختيار آية أو نطاق ونسخ النص أو مشاركة صورة أو PDF أو صوت Opus أو فيديو. الصوت والفيديو ضمن دقيقة وبحسب التوقيتات المتاحة.'},
+      {selectors:['#pbStar'],title:'الحفظ دون إنترنت',text:'اضغط النجمة واختر السور لحفظ الصوت والتوقيتات على الجهاز. تجدها بعد ذلك في «المحفوظة». يتطلب الحفظ اتصالًا ومساحة كافية.'},
+      {selectors:['[data-view="favorites"]'],title:'المفضلة والمحفوظة',text:'من أعلى الشاشة افتح المفضلة للقراء والسور والآيات وسجل الاستماع، أو المحفوظة لإدارة التلاوات التي نزّلتها.'},
+      {selectors:['#btnSearch'],title:'البحث في القرآن والقراء',text:'ابحث عن سورة أو كلمة أو قارئ. تظهر نتائج الآيات والروايات، ويمكن حفظ نتائج الكلمات في PDF.'},
+      {selectors:['#pbSpeed','#pbSleep'],title:'أدوات المشغّل',text:'تضم أدوات الشريط السفلي سرعة التلاوة والتكرار ومؤقت النوم ومستوى الصوت. يتغير ما يظهر حسب حجم الشاشة.'},
+      {selectors:['#pbReminder'],title:'التذكير اليومي',text:'في Android افتح التذكير من هذا الزر، وفعّله واسمح بالإشعارات. قد تؤثر قيود البطارية في موعد التنبيه.'},
+      {selectors:['#btnHelp'],title:'المساعدة وإعادة التلميحات',text:'افتح المساعدة لرؤية الاختصارات وتفاصيل التطبيق، ويمكنك إعادة هذه الجولة منها في أي وقت. زر المظهر يغيّر ألوان الواجهة.'}
+    ].filter(step=>tourTarget(step));
+    if(!steps.length){if(changedLandscape){landscapeRevealed=landscapeBefore;updateLandscapeView()}return;}
+    const root=document.createElement('div');root.className='mihrab-tour';root.innerHTML='<div class="mihrab-tour-ring"></div><div class="mihrab-tour-box" role="dialog" aria-modal="true" aria-label="تلميحات التطبيق"><div class="mihrab-tour-heading"></div><p class="mihrab-tour-text"></p><div class="mihrab-tour-count" aria-live="polite"></div><div class="mihrab-tour-actions"><button type="button" data-tour-skip>تخطي</button><button type="button" data-tour-prev>السابق</button><button type="button" class="mihrab-tour-next" data-tour-next>التالي</button></div></div>';
+    document.body.appendChild(root);
+    const t=mihrabTour={root,steps,index:0,oldFocus:document.activeElement,changedLandscape,landscapeBefore};
+    const ring=root.querySelector('.mihrab-tour-ring'),box=root.querySelector('.mihrab-tour-box'),prev=root.querySelector('[data-tour-prev]'),next=root.querySelector('[data-tour-next]');
+    function position(){
+      if(mihrabTour!==t)return;const el=tourTarget(t.steps[t.index]);if(!el){ring.style.display='none';box.style.top='12px';box.style.left='12px';return;}
+      const rect=el.getBoundingClientRect(),vw=window.innerWidth,vh=window.innerHeight,pad=5;
+      const left=Math.max(2,Math.min(vw-4,rect.left-pad)),top=Math.max(2,Math.min(vh-4,rect.top-pad));
+      const right=Math.min(vw-2,Math.max(left+2,rect.right+pad)),bottom=Math.min(vh-2,Math.max(top+2,rect.bottom+pad));
+      ring.style.display='block';Object.assign(ring.style,{left:left+'px',top:top+'px',width:(right-left)+'px',height:(bottom-top)+'px'});
+      const bw=box.offsetWidth,bh=box.offsetHeight, margin=12;
+      let y=bottom+12;if(y+bh>vh-margin)y=top-bh-12;if(y<margin)y=Math.max(margin,Math.min(vh-bh-margin,(vh-bh)/2));
+      let x=Math.max(margin,Math.min(vw-bw-margin,left+(right-left-bw)/2));
+      Object.assign(box.style,{left:x+'px',top:y+'px'});
+    }
+    t.reposition=()=>requestAnimationFrame(position);
+    function draw(){const step=steps[t.index],el=tourTarget(step);root.querySelector('.mihrab-tour-heading').textContent=step.title;root.querySelector('.mihrab-tour-text').textContent=step.text;root.querySelector('.mihrab-tour-count').textContent=arN(t.index+1)+' من '+arN(steps.length);prev.disabled=t.index===0;next.textContent=t.index===steps.length-1?'إنهاء':'التالي';if(el)try{el.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})}catch(_){el.scrollIntoView()};position();requestAnimationFrame(position);}
+    t.keydown=e=>{if(e.key==='Escape'||e.key==='BrowserBack'){e.preventDefault();e.stopImmediatePropagation();endMihrabTour();return}if(e.key==='Tab'){const controls=[...root.querySelectorAll('button:not(:disabled)')];const at=controls.indexOf(document.activeElement);if((e.shiftKey&&at<=0)||(!e.shiftKey&&at===controls.length-1)){e.preventDefault();controls[e.shiftKey?controls.length-1:0]?.focus();}}};
+    document.addEventListener('keydown',t.keydown,true);window.addEventListener('resize',t.reposition);window.addEventListener('scroll',t.reposition,true);
+    root.querySelector('[data-tour-skip]').onclick=endMihrabTour;prev.onclick=()=>{if(t.index>0){t.index--;draw()}};next.onclick=()=>{if(t.index===steps.length-1)endMihrabTour();else{t.index++;draw()}};
+    draw();next.focus({preventScroll:true});
+  }
+  function maybeStartMihrabTour() {
+    if(!store.get('mihrabTipsSeen1',false) && !mihrabTour && !modalEl && S.view==='listen' && !S.playing && !S.pendingPlay && audio.paused && !document.hidden)startMihrabTour();
+  }
+
   function openHelp() {
     const hasReminder=!!(window.MihrabNative&&!window.MihrabNative.desktop&&typeof window.MihrabNative.reminderEnabled==='function');
     const ov=openModal(`<div class="modal-head"><h3>عن التطبيق والاختصارات</h3><span class="spacer"></span><button class="modal-close" data-close>${icon('close')}</button></div>
@@ -6862,7 +6941,8 @@ THE SOFTWARE.
         المتاح من MP3Quran: <span id="helpMp3Counts">${esc(mp3StatsText())}</span>.<br>
         تُحمّل نصوص الروايات وخطوطها من مستودع محراب بعد التثبيت وتُحفظ للاستخدام دون اتصال. تتطلب التلاوات والتوقيتات اتصالًا ما لم تُحفظ مسبقًا.
       </p>
-      <div class="kbd-grid">
+      <button class="btn sm gold" type="button" data-start-tour>تلميحات التطبيق</button>
+      <div class="kbd-grid" style="margin-top:12px">
         ${[['Space', 'تشغيل / إيقاف'], ['→ / ←', 'تقديم / إرجاع ٥ ثوانٍ'], ['↑ / ↓', 'مستوى الصوت'], ['N / P', 'السورة التالية / السابقة'],
         ['F', 'وضع القراءة (إخفاء الشريط العلوي)'], ['G', 'الذهاب إلى آية'], ['M', 'كتم الصوت'], ['Ctrl + K', 'البحث السريع']].map(([k, v]) => `<div class="kbd-row"><span>${v}</span><kbd>${k}</kbd></div>`).join('')}
       </div>
@@ -6891,6 +6971,7 @@ THE SOFTWARE.
 
 
       </div>`);
+    ov.querySelector('[data-start-tour]').addEventListener('click',()=>{closeModal();startMihrabTour()});
     if(hasReminder){const check=ov.querySelector('[data-reminder-enabled]'),settings=ov.querySelector('[data-reminder-settings]');
       check.addEventListener('change',()=>{window.MihrabNative.setReminderEnabled(check.checked);updateReminderUi()});
       settings.addEventListener('click',()=>window.MihrabNative.reminderSettings());updateReminderUi();}
@@ -7654,6 +7735,7 @@ THE SOFTWARE.
   /* ------------------------------- keyboard ------------------------------- */
   function wireKeys() {
     document.addEventListener('keydown', e => {
+      if(mihrabTour)return;
       const tag = (e.target.tagName || '').toLowerCase();
       if (e.key === 'Escape') {
         if (window.MihrabUI?.handleBack()) { e.preventDefault(); return; }
@@ -8600,6 +8682,7 @@ THE SOFTWARE.
   }
   window.MihrabUI = {
     handleBack() {
+      if(mihrabTour){endMihrabTour();return true}
       const choice=modalEl?.querySelector('.share-choice-overlay');
       if(choice){choice.querySelector('[data-choice-close]')?.click();return true}
       if(modalEl){closeModal();return true}
@@ -8858,6 +8941,7 @@ THE SOFTWARE.
 
     drawHeroArt();
     dismissSplash();
+    setTimeout(maybeStartMihrabTour,5000);
     Promise.all(Object.keys(RIW_FILES).map(r=>ensureRefs(r))).then(values=>{if(values.some(x=>!x))toast('تعذّر تنزيل بعض نصوص الروايات؛ تحقق من الاتصال وأعد المحاولة','err',6000)});
     Object.keys(RIW_FONTS).forEach(r=>loadRiwayahFont(r).catch(()=>{}));
 
