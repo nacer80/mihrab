@@ -368,9 +368,9 @@ html[data-theme="light"] .ticker{background:rgba(255,255,255,.5)}
 .ticker .tw.cur.nolt{color:var(--hl-cur)}          /* بلا توقيت حروف: الكلمة كاملة */
 /* في نمط الحرف: الكلمة المحيطة تبقى واضحة، والحرف غير المتلوّ داخل الكلمة الجارية باهت */
 .ticker .tw.recited{color:var(--text)}
-.ticker.mode-ayah .tw.recited{color:var(--text);font-weight:600}
-.ticker.mode-ayah .tw.next{color:var(--faint);opacity:.5}
-.ticker.mode-ayah .tw.cur{color:var(--hl-cur)}
+.ticker.mode-ayah .tw.recited{color:var(--text);font-weight:normal}
+.ticker.mode-ayah .tw.next{color:var(--text);opacity:1;font-weight:normal}
+.ticker.mode-ayah .tw.cur{color:var(--hl-cur);background:transparent;opacity:1;font-weight:normal}
 .ticker .tw-num{
   position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;
   min-width:1.55em;height:1.55em;margin:0 .3em;border-radius:50%;
@@ -426,6 +426,9 @@ html[data-theme="light"] .ticker{background:rgba(255,255,255,.5)}
 .surah-card .ts.none{background:var(--faint);box-shadow:none}
 .surah-card .play-hint{position:absolute;inset-inline-end:8px;bottom:8px;opacity:0;transition:.2s;color:var(--gold)}
 .surah-card:hover .play-hint{opacity:1}
+.surah-card.unavailable:hover .play-hint{display:none}
+.surah-card.unavailable{cursor:not-allowed}
+.surah-card.unavailable .ts{background:var(--faint);box-shadow:none}
 
 /* ============ player bar ============ */
 .playerbar{
@@ -1130,7 +1133,7 @@ body.portrait-listen-compact .shell{padding-bottom:18px}
             <div class="row"><b>مصدر إضافي:</b><span>تلاوات من <a href="https://www.mp3quran.net/ar/" rel="noopener">موقع MP3Quran</a> · <span id="mp3CatalogCounts">جارٍ تحديث العدد…</span></span></div>
             <div class="row"><b>الخط:</b><span>خطوط الروايات من ملفات مستودع محراب.</span></div>
             <div class="row"><b>معاني الكلمات:</b><span>خدمة معاني الكلمات يوفّرها تطبيق <b>«سورة»</b> من مركز تفسير للدراسات القرآنية (٧٧٤٣٢ كلمة).</span></div>
-            <div class="row"><b>الإصدار:</b><span><b id="appVer" dir="ltr">1.0.0</b></span></div>
+            <div class="row"><b>الإصدار:</b><span><b id="appVer" dir="ltr">1.0.1</b></span></div>
             <div class="row"><b>الخصوصية:</b><span>لا حسابات ولا تتبّع؛ تفضيلاتك تُحفظ محليًا في متصفحك فقط.</span></div>
           </div>
         </div>
@@ -2969,7 +2972,7 @@ SOFTWARE. -->
       if(!await idbPut('timings',{key:REPO_INDEX_KEY,text,commit}))throw Error('تعذر حفظ الكتالوج');
       repoCatalog=candidate;
       for(const entry of candidate){if(importedReciters.has(entry.slug))continue;const old=await idbGet('timings',REPO_DB_KEY+entry.slug);if(old?.data?.slug===entry.slug)importedReciters.set(entry.slug,old.data)}
-      S.reciters=mergeImported([]);buildFilterSelects();renderReciters();renderSurahGrid();paintStats(null);S.lastRefresh=Date.now();store.set('lastRefresh',S.lastRefresh);updateSyncLabel();return candidate.length;
+      surahCoverage.clear();S.reciters=mergeImported([]);buildFilterSelects();renderReciters();renderSurahGrid();paintStats(null);S.lastRefresh=Date.now();store.set('lastRefresh',S.lastRefresh);updateSyncLabel();return candidate.length;
     }finally{clearTimeout(timer)}})();try{return await repoCheckJob}finally{repoCheckJob=null}
   }
   async function ensureRepoDatabase(slug){
@@ -3951,9 +3954,40 @@ SOFTWARE. -->
     }
   }
 
+  // التوفر يُستمد من خريطة الصوت، لا من مؤشرات توقيت الكلمات.
+  // حالة الفشل/الانتظار غير معروفة ولا نحكم منها على فقدان السورة.
+  const surahCoverage = new Map();
+  function coverageKey(d) {
+    if (!d) return '';
+    const entry=repoEntry(d.slug), local=importedReciters.get(d.slug), mp3=mp3Records.get(d.slug);
+    return [d.slug,entry?.version||'',entry?.riwayah||'',local?.sha256||'',mp3?.version||''].join('|');
+  }
+  function requestCoverage(d) {
+    if(!d)return;
+    const key=coverageKey(d);if(surahCoverage.has(key))return;
+    const state={status:'loading',map:null};surahCoverage.set(key,state);
+    Promise.resolve().then(()=>audioMapFor(d)).then(map=>{
+      if(surahCoverage.get(key)!==state)return;
+      if(!map || typeof map!=='object')throw new Error('coverage unavailable');
+      state.status='ready';state.map=map;
+      // قاعدة القارئ قد تُحدَّث أثناء الطلب ويختلف بصمتها بعد تحميلها.
+      surahCoverage.set(coverageKey(d),state);
+      if(S.delivery?.slug===d.slug)renderSurahGrid();
+    }).catch(()=>{if(surahCoverage.get(key)!==state)return;state.status='error';
+      if(S.delivery?.slug===d.slug)renderSurahGrid();});
+  }
+  function surahAvailability(d,n) {
+    if(!d)return null;
+    const saved=savedFind(savedKeyOf(d.slug,n));
+    if(saved?.hasAudio)return true;
+    const state=surahCoverage.get(coverageKey(d));if(!state || state.status!=='ready')return null;
+    const item=state.map[n] || state.map[String(n)];
+    return !!(item && item.url && !youtubeURL(item.url));
+  }
   function renderSurahGrid() {
     const db = S.DB; if (!db) return;
     const f = S.surahFilter;
+    requestCoverage(S.delivery);
     let list = db.meta.map((m, i) => ({ n: i + 1, m }));
     if (f.q) {
       const q = norm(f.q);
@@ -3968,16 +4002,17 @@ SOFTWARE. -->
     }
     if (f.sort === 'len') list.sort((a, b) => a.m.n - b.m.n);
     else if (f.sort === 'len2') list.sort((a, b) => b.m.n - a.m.n);
-    if (S.filter.ts && S.delivery) list = list.filter(x => tsReady(S.delivery.slug, x.n));
+    if (S.filter.ts && S.delivery) list = list.filter(x => surahAvailability(S.delivery,x.n)===false || tsReady(S.delivery.slug, x.n));
     S.surahHits = list.length;                 // كم سورة طابقت نصّ البحث
     els.surahHint.textContent = arN(list.length) + ' سورة';
     els.surahGrid.innerHTML = list.map(x => {
-      const ts = S.delivery ? tsReady(S.delivery.slug, x.n) : false;
-      return `<button class="surah-card${S.surah === x.n ? ' active' : ''}" data-n="${x.n}">
+      const available=surahAvailability(S.delivery,x.n), missing=available===false;
+      const hint=missing?'السورة غير متوفرة':available===true?'السورة متوفرة':'جارٍ التحقق من توفر السورة';
+      return `<button class="surah-card${S.surah === x.n ? ' active' : ''}${missing?' unavailable':''}" data-n="${x.n}" title="${hint}">
         <span class="nu"><svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><rect x="9.2" y="9.2" width="25.6" height="25.6" rx="2.4" opacity=".55"/><rect x="9.2" y="9.2" width="25.6" height="25.6" rx="2.4" opacity=".55" transform="rotate(45 22 22)"/><rect x="13.6" y="13.6" width="16.8" height="16.8" rx="2" opacity=".26" transform="rotate(45 22 22)"/></svg><span>${arN(x.n)}</span></span>
         <span class="info"><span class="nm">${esc(x.m.ar)}</span>
           <span class="sub"><span>${arN(ayahCount(x.n))} آية</span><span>·</span><span>${x.m.m === 'makkah' ? 'مكية' : 'مدنية'}</span></span></span>
-        <span class="ts ${ts ? '' : 'none'}" title="${ts ? 'توقيتات متاحة' : 'لا توقيتات'}"></span>
+        <span class="ts ${available===true?'':'none'}" title="${hint}"></span>
         <span class="play-hint">${icon('play')}</span>
       </button>`;
     }).join('');
@@ -5954,6 +5989,7 @@ SOFTWARE. -->
     if (!S.shownRec) S.shownRec = S.reciter || {ar:'', en:''};
     if (!S.shownDel) S.shownDel = S.delivery || d;
     S.reciter = r; S.delivery = d;
+    const coverage=surahCoverage.get(coverageKey(d));if(coverage?.status==='error')surahCoverage.delete(coverageKey(d));
     store.set('lastReciter', { id: r.id, slug: d.slug });
     renderReciters();
     setHero();
@@ -6822,7 +6858,7 @@ THE SOFTWARE.
     const hasReminder=!!(window.MihrabNative&&!window.MihrabNative.desktop&&typeof window.MihrabNative.reminderEnabled==='function');
     const ov=openModal(`<div class="modal-head"><h3>عن التطبيق والاختصارات</h3><span class="spacer"></span><button class="modal-close" data-close>${icon('close')}</button></div>
       <p style="font-size:12.5px;color:var(--text-2);line-height:1.9;margin-bottom:14px">
-        «محراب القرآن» — الإصدار <b dir="ltr">1.0.0</b>. تعتمد التلاوات على مستودع محراب وموقع <b>mp3quran</b>؛ نتقدّم بجزيل الشكر لفريق الموقع على إتاحة التلاوات وخدماتها.
+        «محراب القرآن» — الإصدار <b dir="ltr">1.0.1</b>. تعتمد التلاوات على مستودع محراب وموقع <b>mp3quran</b>؛ نتقدّم بجزيل الشكر لفريق الموقع على إتاحة التلاوات وخدماتها.
         المتاح من MP3Quran: <span id="helpMp3Counts">${esc(mp3StatsText())}</span>.<br>
         تُحمّل نصوص الروايات وخطوطها من مستودع محراب بعد التثبيت وتُحفظ للاستخدام دون اتصال. تتطلب التلاوات والتوقيتات اتصالًا ما لم تُحفظ مسبقًا.
       </p>
@@ -7875,7 +7911,7 @@ THE SOFTWARE.
     els.ticker.classList.toggle('mode-ayah', mode === 'ayah');
     
     refreshLetters();
-    if (S.timings && S.activeWord) {
+    if (S.timings) {
       renderTicker();
     }
     if (!silent) toast(mode === 'letter' ? 'تظليل الحرف تقديري'  : mode === 'ayah' ? 'وضع الآية' : 'تظليل الكلمة');
@@ -8751,6 +8787,7 @@ THE SOFTWARE.
     });
     els.surahGrid.addEventListener('click', e => {
       const c = e.target.closest('.surah-card'); if (!c) return;
+      if(surahAvailability(S.delivery,+c.dataset.n)===false){toast('السورة غير متوفرة','err');return;}
       playSurah(+c.dataset.n);
       focusPlayer();
     });
@@ -10527,6 +10564,6 @@ Z\x8B\0mm\0\xCF~6\0	\xCB'\0FO\xB7\0\x9Ef?\0-\xEA_\0\xBA'u\0\xE5\xEB\xC7\0={\xF1
 \0\0\0\0\0\0\xEC\xC4\0A\xD4\x80\v\0A\xE4\x80\v\b\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF`)}function Lj(A){return A}async function mA(A){return A}async function pA(A,r){try{var C=await mA(A),E=await WebAssembly.instantiate(C,r);return E}catch(o){c(`failed to asynchronously prepare wasm: ${o}`),x(o)}}async function fA(A,r,C){return pA(r,C)}function cA(){var A={a:ij};return A}async function _A(){function A(G,$){return g=G.exports,aj(g),X(),g}function r(G){return A(G.instance)}var C=cA();if(j.instantiateWasm)return new Promise((G,$)=>{j.instantiateWasm(C,(_,L)=>{G(A(_,L))})});Z??=HA();var E=await fA(f,Z,C),o=r(E);return o}class y{name="ExitStatus";constructor(r){this.message=`Program terminated with exit(${r})`,this.status=r}}var LA,dA,BA,NA,DA,vA,gA,h,IA,R,Y=A=>{for(;A.length>0;)A.shift()(j)},z=[],hA=A=>z.push(A),Q=[],bA=A=>Q.push(A),w=!0,VA=()=>x(""),AA=0,MA=()=>{w=!1,AA=0},v={},jA=A=>{if(A instanceof y||A=="unwind")return J;F(1,A)},rA=()=>w||AA>0,tA=A=>{J=A,rA()||(j.onExit?.(A),q=!0),F(A,new y(A))},OA=(A,r)=>{J=A,tA(A)},PA=OA,xA=()=>{if(!rA())try{PA(J)}catch(A){jA(A)}},yA=A=>{if(!q)try{return A()}catch(r){jA(r)}finally{xA()}},RA=()=>performance.now(),wA=(A,r)=>{if(v[A]&&(clearTimeout(v[A].id),delete v[A]),!r)return 0;var C=setTimeout(()=>{delete v[A],yA(()=>lA(A,RA()))},r);return v[A]={id:C,timeout_ms:r},0},TA=()=>67108864,UA=(A,r)=>Math.ceil(A/r)*r,KA=A=>{var r=b.buffer.byteLength,C=(A-r+65535)/65536|0;try{return b.grow(C),X(),1}catch{}},WA=A=>{var r=R.length;A>>>=0;var C=TA();if(A>C)return!1;for(var E=1;E<=4;E*=2){var o=r*(1+.2/E);o=Math.min(o,A+100663296);var G=Math.min(C,UA(Math.max(A,o),65536)),$=KA(G);if($)return!0}return!1},SA=[null,[],[]],nA=globalThis.TextDecoder&&new TextDecoder,XA=(A,r,C,E)=>{var o=r+C;if(E)return o;for(;A[r]&&!(r>=o);)++r;return r},ZA=(A,r=0,C,E)=>{var o=XA(A,r,C,E);if(o-r>16&&A.buffer&&nA)return nA.decode(A.subarray(r,o));for(var G="";r<o;){var $=A[r++];if(!($&128)){G+=String.fromCharCode($);continue}var _=A[r++]&63;if(($&224)==192){G+=String.fromCharCode(($&31)<<6|_);continue}var L=A[r++]&63;if(($&240)==224?$=($&15)<<12|_<<6|L:$=($&7)<<18|_<<12|L<<6|A[r++]&63,$<65536)G+=String.fromCharCode($);else{var kA=$-65536;G+=String.fromCharCode(55296|kA>>10,56320|kA&1023)}}return G},YA=(A,r)=>{var C=SA[A];r===0||r===10?((A===1?D:c)(ZA(C)),C.length=0):C.push(r)},zA=(A,r,C,E)=>{for(var o=0,G=0;G<C;G++){var $=h[r>>2],_=h[r+4>>2];r+=8;for(var L=0;L<_;L++)YA(A,R[$+L]);o+=_}return h[E>>2]=o,0};if(j.noExitRuntime&&(w=j.noExitRuntime),j.print&&(D=j.print),j.printErr&&(c=j.printErr),j.wasmBinary&&(f=j.wasmBinary),j.arguments&&(e=j.arguments),j.thisProgram&&(u=j.thisProgram),j.preInit)for(typeof j.preInit=="function"&&(j.preInit=[j.preInit]);j.preInit.length>0;)j.preInit.shift()();var QA,Aj,jj,rj,tj,nj,lj,kj,uj,ej,lA,Cj,sj,b;function aj(A){QA=j._audio_opus_enc_create=A.i,Aj=j._malloc=A.j,jj=j._free=A.k,rj=j._audio_opus_enc_set=A.l,tj=j._audio_opus_enc_lookahead=A.m,nj=j._audio_opus_enc_input=A.n,lj=j._audio_opus_enc_encode=A.o,kj=j._audio_opus_enc_output=A.p,uj=j._audio_opus_enc_last_error=A.q,ej=j._audio_opus_enc_destroy=A.r,lA=A.s,Cj=b=A.g,sj=A.__indirect_function_table}var ij={f:VA,d:MA,a:wA,b:WA,e:zA,c:tA};function oj(){GA();function A(){j.calledRun=!0,!q&&(qA(),K?.(j),j.onRuntimeInitialized?.(),JA())}j.setStatus?(j.setStatus("Running..."),setTimeout(()=>{setTimeout(()=>j.setStatus(""),1),A()},1)):A()}var g;return g=await _A(),oj(),S?l=j:l=new Promise((A,r)=>{K=A,W=r}),l}var uA=Fj;var eA=48e3,p=960,Ej={audio:2049,voip:2048,lowdelay:2051},Gj=4002,qj=4010,Jj=["OK","OPUS_BAD_ARG","OPUS_BUFFER_TOO_SMALL","OPUS_INTERNAL_ERROR","OPUS_INVALID_PACKET","OPUS_UNIMPLEMENTED","OPUS_INVALID_STATE","OPUS_ALLOC_FAIL"],V;function Hj(){if(V)return V;let n=uA();return V=n,n.catch(l=>{throw V=null,l})}async function CA(n={}){let l=await Hj(),j=n.channels||1;if(j!==1&&j!==2)throw Error("Opus encoder supports 1 or 2 channels");let t=Ej[n.application||"audio"];if(!t)throw Error("Unknown application: "+n.application);let k=l._audio_opus_enc_create(eA,j,t);if(!k)throw Error("libopus "+sA(l._audio_opus_enc_last_error()));M(l._audio_opus_enc_set(k,Gj,(n.bitrate||64)*1e3)),M(l._audio_opus_enc_set(k,qj,n.complexity??10));let a=M(l._audio_opus_enc_lookahead(k)),s=l._audio_opus_enc_input(k)>>2;return{channels:j,lookahead:a,encode(i){if(!k)throw Error("Encoder already freed");if(i.length!==p*j)throw Error("Opus frame must hold "+p+" samples per channel");l.HEAPF32.set(i,s);let e=M(l._audio_opus_enc_encode(k,p)),u=l._audio_opus_enc_output(k);return l.HEAPU8.slice(u,u+e)},free(){k&&(l._audio_opus_enc_destroy(k),k=0)}}}function sA(n){return n+" "+(Jj[-n]||"UNKNOWN_ERROR")}function M(n){if(n<0)throw Error("libopus "+sA(n));return n}function aA(n,l){let j=n.length,t=n[0].length,k=eA/l,a=k===1?t:Math.round(t*k),s=new Float32Array(a*j);for(let i=0,e=0;i<a;i++){let u=i/k;for(let F=0;F<j;F++)s[e++]=k===1?n[F][i]:mj(n[F],u,t)}return s}function mj(n,l,j){let t=3,k=0,a=0,s=Math.floor(l)-t+1,i=Math.floor(l)+t;for(let e=s;e<=i;e++){let u=l-e,F=u===0?1:t*Math.sin(Math.PI*u)*Math.sin(Math.PI*u/t)/(Math.PI*Math.PI*u*u),B=e<0?0:e>=j?j-1:e;k+=n[B]*F,a+=F}return a?k/a:0}async function U(n){let l=n.sampleRate;if(!l)throw Error("sampleRate is required");let j=n.channels||1,t=await CA({channels:j,bitrate:n.bitrate,application:n.application,complexity:n.complexity}),k=t.lookahead,a=Math.random()*4294967295>>>0,s=0,i=0,e=0,u=new Float32Array(0),F=!1,B=[T(pj(j,k,l),a,s++,0,2),T(cj(fj(n.meta)),a,s++,0,0)];return{encode:P,flush:I,free:N};function P(f){if(!t)throw Error("Encoder already freed");let q=aA(f,l);if(e+=q.length/j,u.length){let d=new Float32Array(u.length+q.length);d.set(u),d.set(q,u.length),q=d}u=q;let J=D(),m=p*j,H=0;for(;u.length-H>=m;)J.push(c(u.subarray(H,H+m),0)),H+=m;return u=u.subarray(H).slice(),iA(J)}function I(){if(!t)throw Error("Encoder already freed");let f=D(),q=e+k-i,J=Math.max(1,Math.ceil(q/p)),m=new Float32Array(J*p*j);m.set(u),u=new Float32Array(0);for(let H=0;H<J;H++){let d=H===J-1;f.push(c(m.subarray(H*p*j,(H+1)*p*j),d?4:0,d?e+k:0))}return N(),iA(f)}function N(){t&&(t.free(),t=null,u=null,B=null)}function D(){return F?[]:(F=!0,B)}function c(f,q,J){let m=t.encode(f);return i+=p,T(m,a,s++,J||i,q)}}function iA(n){if(n.length===1)return n[0];let l=0;for(let k of n)l+=k.length;let j=new Uint8Array(l),t=0;for(let k of n)j.set(k,t),t+=k.length;return j}function T(n,l,j,t,k){let a=[],s=n.length;for(;s>=255;)a.push(255),s-=255;a.push(s);let i=27+a.length,e=new Uint8Array(i+n.length),u=new DataView(e.buffer);e[0]=79,e[1]=103,e[2]=103,e[3]=83,e[4]=0,e[5]=k,u.setUint32(6,t>>>0,!0),u.setUint32(10,Math.floor(t/4294967296)>>>0,!0),u.setUint32(14,l,!0),u.setUint32(18,j,!0),u.setUint32(22,0,!0),e[26]=a.length;for(let F=0;F<a.length;F++)e[27+F]=a[F];return e.set(n,i),u.setUint32(22,_j(e),!0),e}function pj(n,l,j){let t=new Uint8Array(19),k=new DataView(t.buffer);return $A(t,0,"OpusHead"),t[8]=1,t[9]=n,k.setUint16(10,l,!0),k.setUint32(12,j,!0),k.setInt16(16,0,!0),t[18]=0,t}var oA={title:"TITLE",artist:"ARTIST",album:"ALBUM",albumartist:"ALBUMARTIST",composer:"COMPOSER",genre:"GENRE",year:"DATE",track:"TRACKNUMBER",disc:"DISCNUMBER",bpm:"BPM",key:"KEY",comment:"COMMENT",copyright:"COPYRIGHT",isrc:"ISRC",publisher:"PUBLISHER",software:"ENCODER",lyrics:"LYRICS"};function fj(n){if(!n)return[];let l=[];for(let j in oA){let t=n[j];t==null||t===""||l.push(oA[j]+"="+t)}return l}var FA=new TextEncoder;function cj(n=[]){let l=FA.encode("audio-encode"),j=n.map(i=>FA.encode(i)),t=12+l.length+4;for(let i of j)t+=4+i.length;let k=new Uint8Array(t),a=new DataView(k.buffer);$A(k,0,"OpusTags");let s=8;a.setUint32(s,l.length,!0),s+=4,k.set(l,s),s+=l.length,a.setUint32(s,j.length,!0),s+=4;for(let i of j)a.setUint32(s,i.length,!0),s+=4,k.set(i,s),s+=i.length;return k}function $A(n,l,j){for(let t=0;t<j.length;t++)n[l+t]=j.charCodeAt(t)}var O;function _j(n){if(!O){O=new Uint32Array(256);for(let j=0;j<256;j++){let t=j<<24;for(let k=0;k<8;k++)t=t&2147483648?t<<1^79764919:t<<1,t>>>=0;O[j]=t>>>0}}let l=0;for(let j=0;j<n.length;j++)l=(l<<8^O[(l>>>24^n[j])&255])>>>0;return l}window.MihrabOpus=U;})();
 
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a5f3ba7c3aa06356',t:'MTc5NTQ3NDE4MA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a5f3ba7c3aa06356',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"cfb6543e268d4ceb92c8170675caa481","r":1,"spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
