@@ -5,3 +5,4 @@ yassin_eljazairy_wbw.db|1|Yassin Eljazairy|ياسين فقيه الجزائري|
 ibrahim_dossery-wbw.db|1|Ibrahim Dossery|ابراهيم الدوسري|حفص عن عاصم
 mishary_afasy_12_wbw.db|1|Mishary Alafasy yusuf|مشاري العفاسي _يوسف|حفص عن عاصم
 mishary_afasy_old_wbw.db|1|Mishary Alafasy rare|مشاري العفاسي _نادرة|حفص عن عاصم
+nacer_bahaj_wbw.db|1|Nacer Bahaj|ناصر باحاج|حفص عن عاصم
