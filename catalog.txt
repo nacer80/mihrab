@@ -7,4 +7,4 @@ mishary_afasy_12_wbw.db|1|Mishary Alafasy yusuf|مشاري العفاسي _يو�
 mishary_afasy_old_wbw.db|1|Mishary Alafasy rare|مشاري العفاسي _نادرة|حفص عن عاصم
 nacer_bahaj_wbw.db|1|Nacer Bahaj|ناصر باحاج|حفص عن عاصم
 omar_nabraoui_wbw.db|1|Omar Nabraoui|عمر النبراوي|حفص عن عاصم
-ousama_abo_zayd_wbw.db|1|Ousama Abozayd|أسامة محمد أبو زيد|حفص عن عاصم
+ousama_abo_zayd_wbw.db|2|Ousama Abozayd|أسامة محمد أبو زيد|حفص عن عاصم
