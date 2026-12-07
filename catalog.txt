@@ -11,4 +11,4 @@ ousama_abo_zayd_wbw.db|1|Ousama Abozayd|أسامة محمد أبو زيد|حفص
 fahad_al_mutairi_way2quran-wbw.db|1|Fahad Almutairi|فهد المطيري|حفص عن عاصم
 hamza_al_jazairi_warsh_way2quran-wbw.db|1|Hamza Aljazairi|حمزه الجزائري|ورش عن نافع
 mansour_al_wahrani_al_jazairi_warsh_way2quran-wbw.db|1|Mansour Alwahrani Aljazairi|منصور الوهراني الجزائري|ورش عن نافع
-mishary_afasy_rare_all_surahs-wbw.db|1|Mishary Alafasy rare|مشاري العفاسي _التلاوات النادرة|حفص عن عاصم
+mishary_afasy_rare_all_surahs-wbw.db|2|Mishary Alafasy rare|مشاري العفاسي _التلاوات النادرة|حفص عن عاصم
