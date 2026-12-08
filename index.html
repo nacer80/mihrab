@@ -1020,7 +1020,7 @@ body.portrait-listen-compact .shell{padding-bottom:18px}
           <select id="fRiwayah" aria-label="الرواية"><option value="">كل الروايات</option></select>
           <select id="fStyle" aria-label="الأسلوب"><option value="">كل الأساليب</option></select>
           <select id="fCountry" aria-label="البلد"><option value="">كل البلدان</option></select>
-          <select id="fSource" aria-label="مصدر القارئ"><option value="">كل المصادر</option><option value="repo">مستودع محراب</option><option value="mp3quran">mp3quran</option></select>
+          <select id="fSource" aria-label="مصدر القارئ"><option value="">كل المصادر</option><option value="repo">مستودع محراب</option><option value="mp3quran">mp3quran</option><option value="clean">تلاوات بدون ضوضاء</option></select>
           <select id="fSort" aria-label="ترتيب القرّاء" style="flex:1 1 100%">
             <option value="recent">الأحدث تحديثًا</option>
             <option value="az" selected>أبجدي (أ – ي)</option>
@@ -1139,11 +1139,11 @@ body.portrait-listen-compact .shell{padding-bottom:18px}
             <div class="stat"><b>…</b><span>توقيت كلمة</span></div>
           </div>
           <div class="about-grid">
-            <div class="row"><b>المصدر:</b><span>مستودع محراب وموقع mp3quran؛ جزيل الشكر لفريق الموقع على إتاحة التلاوات وخدماتها. تظليل الحرف تقديري بحسب الفونيمات.</span></div>
+            <div class="row"><b>المصدر:</b><span>مستودع محراب وموقع mp3quran ومصدر تلاوات بدون ضوضاء؛ جزيل الشكر لفريق الموقع على إتاحة التلاوات وخدماتها. تظليل الحرف تقديري بحسب الفونيمات.</span></div>
             <div class="row"><b>مصدر إضافي:</b><span>تلاوات من <a href="https://www.mp3quran.net/ar/" rel="noopener">موقع MP3Quran</a> · <span id="mp3CatalogCounts">جارٍ تحديث العدد…</span></span></div>
             <div class="row"><b>الخط:</b><span>خطوط الروايات من ملفات مستودع محراب.</span></div>
             <div class="row"><b>معاني الكلمات:</b><span>خدمة معاني الكلمات يوفّرها تطبيق <b>«سورة»</b> من مركز تفسير للدراسات القرآنية (٧٧٤٣٢ كلمة).</span></div>
-            <div class="row"><b>الإصدار:</b><span><b id="appVer" dir="ltr">1.0.1</b></span></div>
+            <div class="row"><b>الإصدار:</b><span><b id="appVer" dir="ltr">1.0.2</b></span></div>
             <div class="row"><b>الخصوصية:</b><span>لا حسابات ولا تتبّع؛ تفضيلاتك تُحفظ محليًا في متصفحك فقط.</span></div>
           </div>
         </div>
@@ -2894,6 +2894,44 @@ SOFTWARE. -->
       if(response.ok){const live=await response.json();readMp3Catalog(live);j=live;updated=true;await idbPut('timings',{key:'mp3q-catalog-official-v4',data:live})}}
     catch(_){}const items=readMp3Catalog(j);mp3Records.clear();for(const [k,v] of items)mp3Records.set(k,v);return updated;
   }
+  const CLEAN_API='https://listen2quraan.pages.dev',cleanRecords=new Map(),cleanJobs=new Map(),CLEAN_BASELINE=[{"slug":"yasser-al-dosari","name_ar":"ياسر الدوسري","name_en":"Yasser Al-Dosari","available_surahs":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114],"rewayah_ar":"حفص عن عاصم","has_timing":true},{"slug":"islam-sobhi","name_ar":"إسلام صبحي","name_en":"Islam Sobhi","available_surahs":[1,8,10,12,13,14,15,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,38,41,42,43,44,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114],"rewayah_ar":"حفص عن عاصم","has_timing":true},{"slug":"mishary-alafasi","name_ar":"مشاري راشد العفاسي","name_en":"Mishary Rashid Alafasy","available_surahs":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114],"rewayah_ar":"حفص عن عاصم","has_timing":true},{"slug":"husary","name_ar":"محمود خليل الحصري","name_en":"Mahmoud Khalil Al-Husary","available_surahs":[1,5,6,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114],"rewayah_ar":"حفص عن عاصم","has_timing":true},{"slug":"hatem-farid","name_ar":"حاتم فريد الواعر","name_en":"Hatem Farid Alwaer","available_surahs":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114],"rewayah_ar":"حفص عن عاصم","has_timing":true},{"slug":"ahmad-al-ajmy","name_ar":"أحمد العجمي","name_en":"Ahmad Al-Ajmy","available_surahs":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114],"rewayah_ar":"حفص عن عاصم","has_timing":true},{"slug":"mohammed-al-lohaidan","name_ar":"محمد اللحيدان","name_en":"Mohammed Al-Lohaidan","available_surahs":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114],"rewayah_ar":"حفص عن عاصم","has_timing":true},{"slug":"raad-al-kurdi","name_ar":"رعد محمد الكردي","name_en":"Raad Al Kurdi","available_surahs":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114],"rewayah_ar":"حفص عن عاصم","has_timing":true},{"slug":"maher-al-muaiqly","name_ar":"ماهر المعيقلي","name_en":"Maher Al-Muaiqly","available_surahs":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114],"rewayah_ar":"حفص عن عاصم","has_timing":true},{"slug":"minshawi","name_ar":"محمد صديق المنشاوي","name_en":"Mohamed Siddiq al-Minshawi","available_surahs":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114],"rewayah_ar":"حفص عن عاصم","has_timing":true},{"slug":"nasser-alqatami","name_ar":"ناصر القطامي","name_en":"Nasser Alqatami","available_surahs":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114],"rewayah_ar":"حفص عن عاصم","has_timing":true},{"slug":"fares-abbad","name_ar":"فارس عباد","name_en":"Fares Abbad","available_surahs":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114],"rewayah_ar":"حفص عن عاصم","has_timing":true},{"slug":"abu-bakr-al-shatri","name_ar":"أبو بكر الشاطري","name_en":"Abu Bakr al-Shatri","available_surahs":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114],"rewayah_ar":"حفص عن عاصم","has_timing":true},{"slug":"bandar-balilah","name_ar":"بندر بليلة","name_en":"Bandar Balilah","available_surahs":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114],"rewayah_ar":"حفص عن عاصم","has_timing":true},{"slug":"mohammed-ayyub","name_ar":"محمد أيوب","name_en":"Mohammed Ayyub","available_surahs":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114],"rewayah_ar":"حفص عن عاصم","has_timing":true},{"slug":"muhammad-ahmed-badr","name_ar":"محمد أحمد بدر","name_en":"Muhammad Ahmed Badr","available_surahs":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114],"rewayah_ar":"حفص عن عاصم","has_timing":false},{"slug":"mansour-al-salemi","name_ar":"منصور السالمي","name_en":"Mansour Al Salemi","available_surahs":[1,8,13,14,15,19,20,21,22,23,24,25,26,27,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114],"rewayah_ar":"حفص عن عاصم","has_timing":true},{"slug":"abdullah-al-juhany","name_ar":"عبدالله عواد الجهني","name_en":"Abdullah Al Juhany","available_surahs":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114],"rewayah_ar":"حفص عن عاصم","has_timing":true},{"slug":"abdulrahman-al-sudais","name_ar":"عبدالرحمن السديس","name_en":"Abdulrahman Al Sudais","available_surahs":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114],"rewayah_ar":"حفص عن عاصم","has_timing":true},{"slug":"ali-al-hudhaify","name_ar":"علي بن عبدالرحمن الحذيفي","name_en":"Ali Al Hudhaify","available_surahs":[1,5,8,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114],"rewayah_ar":"حفص عن عاصم","has_timing":true},{"slug":"ali-jaber","name_ar":"علي جابر","name_en":"Ali Jaber","available_surahs":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114],"rewayah_ar":"حفص عن عاصم","has_timing":true},{"slug":"idrees-abkar","name_ar":"إدريس أبكر","name_en":"Idrees Abkar","available_surahs":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114],"rewayah_ar":"حفص عن عاصم","has_timing":true},{"slug":"mahmoud-ali-al-banna","name_ar":"محمود علي البنا","name_en":"Mahmoud Ali Al Banna","available_surahs":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114],"rewayah_ar":"حفص عن عاصم","has_timing":true}];
+  const isClean=slug=>cleanRecords.has(slug);
+  function readCleanCatalog(j){
+    if(!Array.isArray(j)||j.length>500)throw Error('كتالوج التلاوات غير صالح');const out=new Map();
+    for(const r of j){
+      if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(r.slug||'')||typeof r.name_ar!=='string'||!r.name_ar||r.name_ar.length>150||r.rewayah_ar!=='حفص عن عاصم'||!Array.isArray(r.available_surahs))continue;
+      const urls={};for(const n of r.available_surahs)if(Number.isInteger(n)&&n>=1&&n<=114)urls[n]={url:CLEAN_API+'/audio/'+r.slug+'/'+String(n).padStart(3,'0'),duration_ms:0};
+      if(!Object.keys(urls).length)continue;const slug='clean_'+r.slug;if(out.has(slug))continue;out.set(slug,{slug:r.slug,name:r.name_ar,en:r.name_en||'',urls,hasTiming:r.has_timing===true});
+    }if(!out.size)throw Error('كتالوج التلاوات فارغ');return out;
+  }
+  async function loadCleanCatalog(){
+    let catalog=CLEAN_BASELINE,updated=false;
+    try{const old=await idbGet('timings','clean-catalog-v1');if(old?.data){readCleanCatalog(old.data);catalog=old.data}}catch(_){}
+    try{const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),8000);try{const res=await fetch(CLEAN_API+'/api/v1/catalog',{signal:ctrl.signal});if(!res.ok)throw Error('http');const data=await res.json();readCleanCatalog(data.reciters);catalog=data.reciters;updated=true;await idbPut('timings',{key:'clean-catalog-v1',data:catalog})}finally{clearTimeout(timer)}}catch(_){}
+    const items=readCleanCatalog(catalog);cleanRecords.clear();for(const [k,v] of items)cleanRecords.set(k,v);return updated;
+  }
+  function mergeClean(list){return list.filter(r=>!r.clean).concat(Array.from(cleanRecords,([slug,x])=>({id:'clean:'+x.slug,ar:x.name,en:x.en,status:'published',clean:true,deliveries:[{slug,source:'clean',riwayah:'hafs_an_asim',style:'murattal',channel:'clean',channelName:'تلاوات بدون ضوضاء',chapters:Object.keys(x.urls).length,category:'by_surah',clean:true}]})));}
+  async function cleanShard(slug,n){
+    const rec=cleanRecords.get(slug),url=rec?.urls[n]?.url;if(!url||!rec.hasTiming)throw Error('التوقيت غير متوفر');
+    const key=slug+'|'+n;if(cleanJobs.has(key))return cleanJobs.get(key);
+    const job=(async()=>{
+      const [t,txt]=await Promise.all([mp3Json(CLEAN_API+'/api/v1/timing/'+rec.slug+'/'+n+'?level=word'),mp3Json(CLEAN_API+'/api/v1/text/'+n)]);
+      if(t.reciter!==rec.slug||t.surah!==n||t.has_timing!==true||txt.surah!==n||txt.riwayah!=='hafs')throw Error('بيانات توقيت غير متطابقة');
+      await ensureRefs('hafs_an_asim');const flat=chapterWordsFor('hafs_an_asim',n),lines=[];if(!flat)throw Error('النص غير متاح');
+      for(const w of flat){const [,a,k]=w.ref.split(':').map(Number);(lines[a-1]=lines[a-1]||[])[k-1]=w.text;}
+      const source=new Map((txt.data?.ayahs||[]).map(x=>[x[0],x[1]])),rows=[];
+      if(t.provider==='mp3quran_v4'&&Array.isArray(t.data?.words))for(const x of t.data.words)rows.push(x.slice(0,4));
+      else if(t.provider==='quran_com_v4'&&Array.isArray(t.data?.timestamps))for(const v of t.data.timestamps){const m=String(v.verse_key||'').match(/^(\d+):(\d+)$/);if(!m||+m[1]!==n||!Array.isArray(v.segments))continue;for(const x of v.segments)rows.push([+m[2],...x.slice(0,3)])}
+      else throw Error('صيغة التوقيت غير معروفة');
+      const by=new Map();for(const [a,k,start,end] of rows){
+        if(!Number.isInteger(a)||a<1||!Number.isInteger(k)||k<1||!Number.isFinite(start)||!Number.isFinite(end)||start<0||end<start)continue;
+        const line=lines[a-1],api=source.get(a),v=Array.isArray(api)?api.find(x=>x[0]===k):null;if(!line?.[k-1]||!v||!mp3WordsMatch(v[1],line[k-1]))continue;
+        if(!by.has(a))by.set(a,[]);by.get(a).push([n+':'+a+':'+k,line[k-1],start,end]);
+      }
+      const readings=[];for(const [a,ws] of by){const line=lines[a-1],ref=n+':'+a;readings.push({parts:[[ref,Math.min(...ws.map(w=>w[2])),Math.max(...ws.map(w=>w[3])),true,ws.length]],words:ws,incomplete:new Set(ws.map(w=>w[0])).size!==line.length});}
+      if(!readings.length)throw Error('توقيت الكلمات غير متاح');return {readings,hfSource:hfURL(url),hfRevision:'clean-v1'};
+    })();cleanJobs.set(key,job);try{return await job}finally{cleanJobs.delete(key)}
+  }
   function mergeMp3(list){
     const base=list.filter(r=>!r.mp3q);const groups=new Map();
     for(const [slug,x] of mp3Records){const id='mp3q:'+x.reciterCode;let r=groups.get(id);if(!r){r={id,ar:x.name,en:'',status:'published',deliveries:[],mp3q:true};groups.set(id,r)}
@@ -2940,7 +2978,7 @@ SOFTWARE. -->
     return {id:record.slug,ar:record.name,en:'',country:null,status:'published',deliveries:[d],imported:true};
   }
   function mergeImported(list) {
-    const out=list.filter(r=>!r.imported&&!r.repo&&!r.mp3q);for(const x of importedReciters.values())if(!x.repoFilename)out.push(importedReciter(x));for(const x of repoCatalog)out.push(repoReciter(x));return mergeMp3(out);
+    const out=list.filter(r=>!r.imported&&!r.repo&&!r.mp3q);for(const x of importedReciters.values())if(!x.repoFilename)out.push(importedReciter(x));for(const x of repoCatalog)out.push(repoReciter(x));return mergeClean(mergeMp3(out));
   }
   async function loadImported(){
     const db=await idbOpen(); if(!db)return;
@@ -2951,6 +2989,7 @@ SOFTWARE. -->
   // The publisher supplies catalog.txt and independently licensed SQLite files.
   const REPO_BASE='https://raw.githubusercontent.com/nacer80/mihrab/',REPO_HEAD='https://api.github.com/repos/nacer80/mihrab/commits/main';
   const REPO_INDEX_KEY='mihrab-repo-catalog-v1', REPO_DB_KEY='mihrab-repo-db|';
+  const REPO_FALLBACK_COMMIT="0b4f93db752e4301ec549b45e8661693a2c45dd9", REPO_FALLBACK_TEXT="mishary_afasy_cal_wbw.db|1|Mishary Alafasy California|مشاري العفاسي _كاليفورنيا|حفص عن عاصم\nahmed_anwar_wbw.db|1|Ahmed Anwar|أحمد أنور|حفص عن عاصم\nahmed_ajami_wbw.db|1|Ahmed Ajami|أحمد العجمي|حفص عن عاصم\nyassin_eljazairy_wbw.db|1|Yassin Eljazairy|ياسين فقيه الجزائري|ورش عن نافع\nibrahim_dossery-wbw.db|1|Ibrahim Dossery|إبراهيم الدوسري|حفص عن عاصم\nmishary_afasy_12_wbw.db|1|Mishary Alafasy yusuf|مشاري العفاسي _يوسف|حفص عن عاصم\nmishary_afasy_old_wbw.db|1|Mishary Alafasy rare|مشاري العفاسي _نادرة|حفص عن عاصم\nnacer_bahaj_wbw.db|1|Nacer Bahaj|ناصر باحاج|حفص عن عاصم\nomar_nabraoui_wbw.db|1|Omar Nabraoui|عمر النبراوي|حفص عن عاصم\nousama_abo_zayd_wbw.db|1|Ousama Abozayd|أسامة محمد أبو زيد|حفص عن عاصم\nfahad_al_mutairi_way2quran-wbw.db|1|Fahad Almutairi|فهد المطيري|حفص عن عاصم\nhamza_al_jazairi_warsh_way2quran-wbw.db|1|Hamza Aljazairi|حمزه الجزائري|ورش عن نافع\nmansour_al_wahrani_al_jazairi_warsh_way2quran-wbw.db|1|Mansour Alwahrani Aljazairi|منصور الوهراني الجزائري|ورش عن نافع\nmishary_afasy_rare_all_surahs-wbw.db|2|Mishary Alafasy rare|مشاري العفاسي _التلاوات النادرة|حفص عن عاصم\n";
   let repoCatalog=[],repoCheckJob=null;const repoDbJobs=new Map();
   const repoRiwayat={'حفص عن عاصم':'hafs_an_asim','ورش عن نافع':'warsh_an_nafi','قالون عن نافع':'qalon_an_nafi','شعبة عن عاصم':'shubah_an_asim'};
   function repoSlug(name){return 'repo_'+Array.from(name,c=>c.charCodeAt(0).toString(16).padStart(2,'0')).join('')}
@@ -2972,6 +3011,7 @@ SOFTWARE. -->
   async function restoreRepo(){
     const cache=await idbGet('timings',REPO_INDEX_KEY);
     if(cache?.text&&/^[0-9a-f]{40}$/.test(cache.commit||'')){try{repoCatalog=parseRepoCatalog(cache.text).map(x=>({...x,commit:cache.commit}))}catch(_){repoCatalog=[]}}
+    if(!repoCatalog.length)repoCatalog=parseRepoCatalog(REPO_FALLBACK_TEXT).map(x=>({...x,commit:REPO_FALLBACK_COMMIT}));
     for(const entry of repoCatalog){const r=await idbGet('timings',REPO_DB_KEY+entry.slug);if(r?.data?.slug===entry.slug)importedReciters.set(entry.slug,r.data)}
   }
   async function refreshRepo(){
@@ -3033,11 +3073,14 @@ SOFTWARE. -->
         urls[s]={url:u.href,duration_ms:0};
       }
       for(const [s,a,json] of segments){
-        if(!Number.isInteger(s)||!urls[s]||!Number.isInteger(a)||a<0||a>300||typeof json!=='string'||json.length>100000)throw Error('صف توقيت غير صالح');
-        let words;try{words=JSON.parse(json)}catch(_){throw Error('صيغة توقيت الكلمات غير صالحة')}
-        // An optional empty basmala contributes no timing and is simply skipped.
-        if(a===0&&Array.isArray(words)&&!words.length)continue;
-        if(!Array.isArray(words)||!words.length||words.length>500||words.some(w=>!Array.isArray(w)||w.length!==3||!Number.isInteger(w[0])||w[0]<1||w[0]>500||!Number.isFinite(w[1])||!Number.isFinite(w[2])||w[1]<0||w[2]<w[1]))throw Error('توقيت كلمة غير صالح؛ المطلوب [رقم الكلمة، البداية، النهاية] بالمللي ثانية');
+        if(!Number.isInteger(s)||!urls[s]||!Number.isInteger(a)||a<0||a>300)continue;
+        if(json==null||json===''||(typeof json==='string'&&!json.trim()))continue;
+        if(typeof json!=='string'||json.length>100000)continue;
+        let words;try{words=JSON.parse(json)}catch(_){continue}
+        if(!Array.isArray(words)||words.length>500)continue;
+        // احتفظ فقط بالكلمات ذات التوقيت الصحيح؛ لا ندع صفاً فارغاً يعطل القارئ كله.
+        words=words.filter(w=>Array.isArray(w)&&w.length===3&&Number.isInteger(w[0])&&w[0]>=1&&w[0]<=500&&Number.isFinite(w[1])&&Number.isFinite(w[2])&&w[1]>=0&&w[2]>=w[1]);
+        if(!words.length)continue;
         const start=Math.min(...words.map(w=>w[1])),end=Math.max(...words.map(w=>w[2]));
         (rows[s]=rows[s]||[]).push([a,start,end,words]);
       }
@@ -3056,34 +3099,75 @@ SOFTWARE. -->
       <p class="smart-intro">اختر ملف SQLite من جهازك وأدخل اسم القارئ والرواية الموجودة فيه. لا يُرفع الملف إلى الإنترنت.</p>
       <label class="smart-field">اسم القارئ <input data-import-name type="text" maxlength="100" placeholder="اسم القارئ"></label>
       <label class="smart-field">رواية الملف <select data-import-riw><option value="">اختر الرواية</option><option value="hafs_an_asim">حفص عن عاصم</option><option value="warsh_an_nafi">ورش عن نافع</option><option value="qalon_an_nafi">قالون عن نافع</option><option value="shubah_an_asim">شعبة عن عاصم</option></select></label>
-      <label class="smart-field">ملف قاعدة البيانات <input data-import-file type="file" accept=".db,.sqlite,.sqlite3,application/x-sqlite3,application/octet-stream"></label>
+      <div class="smart-field"><span>ملف قاعدة البيانات</span><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button type="button" class="btn sm" data-import-choose>اختيار ملف</button><span data-import-filename style="color:var(--text)">لم يُختر ملف</span></div><input data-import-file type="file" accept=".db,.sqlite,.sqlite3,application/x-sqlite3,application/octet-stream" hidden tabindex="-1"></div>
       <p class="smart-status">تُقبل روابط الصوت HTTPS المضمنة في القاعدة. اختر الرواية المطابقة للملف؛ لا يمكن استنتاجها من القاعدة.</p>
+      <button type="button" class="btn sm" data-open-example style="margin:12px 0">مثال شكل قاعدة البيانات</button>
       <button class="btn sm gold" data-import-go>إضافة القارئ</button><p class="smart-status" data-import-status aria-live="polite"></p>`);
+    const fileInput=ov.querySelector('[data-import-file]');
+    ov.querySelector('[data-import-choose]').addEventListener('click',()=>fileInput.click());
+    fileInput.addEventListener('change',()=>{ov.querySelector('[data-import-filename]').textContent=fileInput.files?.[0]?.name||'لم يُختر ملف';});
+    ov.querySelector('[data-open-example]').addEventListener('click',openDatabaseExample);
     ov.querySelector('[data-import-go]').addEventListener('click',async e=>{
       const btn=e.currentTarget,status=ov.querySelector('[data-import-status]');btn.disabled=true;status.textContent='جارٍ فحص القاعدة…';
       try{const data=await importLocalReciter(ov.querySelector('[data-import-file]').files[0],ov.querySelector('[data-import-name]').value,ov.querySelector('[data-import-riw]').value);closeModal();toast('أُضيف '+data.name+' من قاعدة البيانات');}
       catch(err){status.textContent=err.message||'تعذّر استيراد القاعدة';}finally{btn.disabled=false}
     });
   }
+  function openDatabaseExample(){
+    const ov=openModal(`<div class="modal-head"><h3>مثال شكل قاعدة البيانات</h3><span class="spacer"></span><button class="modal-close" data-close aria-label="إغلاق">${icon('close')}</button></div>
+      <section style="background:#fff;color:#182521;border:1px solid #9ca99f;border-radius:10px;padding:12px;margin:14px 0;line-height:1.8" aria-label="شرح شكل قاعدة البيانات">
+        <strong style="color:#173b2a">مثال شكل قاعدة البيانات</strong>
+        <p style="color:#182521;margin:5px 0">ملف SQLite يحتوي جدول <b>surah_list</b> بأعمدة <b>surah_number</b> ورابط <b>audio_url</b>، وجدول <b>segments</b> بأعمدة <b>surah_number</b> و<b>ayah_number</b> و<b>segments</b>. الأعمدة الأخرى اختيارية.</p>
+        <p style="color:#182521;margin:5px 0">مثال سجل: السورة ١، الآية ١، والتوقيت <code dir="ltr" style="background:#e8eee9;color:#172820;padding:2px">[[1,90,490],[2,490,1320]]</code>. كل عنصر: رقم الكلمة، البداية، النهاية بالمللي ثانية. الآية ٠ قد تكون البسملة.</p>
+        <p style="color:#182521;margin:5px 0">الملفان التاليان قواعد حقيقية للاستئناس، وليسا قالبين فارغين؛ روابط الصوت والتوقيتات فيهما تخص تسجيل القارئ نفسه.</p>
+        <label class="smart-field" style="color:#182521">النسخة المرجعية <select data-example-riw style="background:#fff;color:#182521;border-color:#77887d"><option value="hafs">مشاري العفاسي _كاليفورنيا — حفص عن عاصم</option><option value="warsh">ياسين فقيه الجزائري — ورش عن نافع</option></select></label>
+        <button type="button" class="btn sm" data-example-download style="background:#174b38;color:#fff;border:1px solid #174b38;margin-top:8px">تحميل القاعدة المختارة</button>
+        <p data-example-status role="status" style="color:#182521;margin:5px 0"></p>
+      </section>`, '', true);
+    ov.querySelector('[data-example-download]').addEventListener('click',async e=>{
+      const status=ov.querySelector('[data-example-status]'),btn=e.currentTarget;
+      const kind=ov.querySelector('[data-example-riw]').value;
+      const filename=kind==='hafs'?'mishary_afasy_cal_wbw.db':'yassin_eljazairy_wbw.db';
+      const url='https://raw.githubusercontent.com/nacer80/mihrab/0b4f93db752e4301ec549b45e8661693a2c45dd9/reciters/'+filename;
+      btn.disabled=true;status.textContent='جارٍ طلب التنزيل…';
+      try{
+        if(window.MihrabNative&&typeof window.MihrabNative.downloadExampleDb==='function'&&!window.MihrabNative.desktop){
+          if(!window.MihrabNative.downloadExampleDb(kind))throw Error('تعذر بدء التنزيل');
+          status.textContent='بدأ التنزيل؛ تابع إشعار التنزيلات في الجهاز.';
+        }else{
+          const response=await fetch(url);if(!response.ok)throw Error('تعذر تنزيل الملف ('+response.status+')');
+          const bytes=new Uint8Array(await response.arrayBuffer());if(bytes.length<100||bytes.length>30*1024*1024||new TextDecoder().decode(bytes.slice(0,16))!=='SQLite format 3\0')throw Error('الملف المنزّل ليس قاعدة SQLite صالحة');
+          if(window.MihrabNative?.desktop&&typeof window.MihrabNative.saveExampleDb==='function'){
+            let raw='';for(let i=0;i<bytes.length;i+=32768)raw+=String.fromCharCode(...bytes.subarray(i,i+32768));
+            const saved=await window.MihrabNative.saveExampleDb(btoa(raw),filename);status.textContent=saved?'حُفظت القاعدة.':'أُلغي الحفظ.';
+          }else{
+            const link=document.createElement('a'),obj=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));link.href=obj;link.download=filename;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(obj),30000);status.textContent='بدأ التنزيل في المتصفح.';
+          }
+        }
+      }catch(err){status.textContent=err.message||'تعذر التنزيل؛ تحقق من الاتصال وحاول مجددًا.';}finally{btn.disabled=false;}
+    });
+  }
   async function importedShard(slug,n){
-    const rec=importedReciters.get(slug), item=rec?.urls[n];if(!item)throw Error('السورة غير متوفرة في القاعدة');
+    const rec=importedReciters.get(slug),item=rec?.urls[n];if(!item)throw Error('السورة غير متوفرة في القاعدة');
     const actual=hfURL(await hfActualSource(slug,n));if(S.delivery?.slug===slug&&S.surah===n&&audio.src&&!actual)throw Error('لا يمكن التحقق من مصدر الصوت');
     if(actual&&actual!==hfURL(item.url))throw Error('الصوت لا يطابق الرابط المسجل في القاعدة');
-    await ensureRefs(rec.riwayah);const lines=linesFor(n),readings=[],seen=new Set();let basmala=null;
+    await ensureRefs(rec.riwayah);const lines=linesFor(n),readings=[],indexes=new Map(),count=hfExpectedAyahs(n,rec.riwayah);let basmala=null;
+    // تتكرر أرقام الآيات عندما تقسم القاعدة آية أو يعيدها القارئ.
+    for(const [a,,,ws] of rec.rows[n]||[]){if(a>0&&a<=count){let set=indexes.get(a);if(!set){set=new Set();indexes.set(a,set)}for(const w of ws)if(lines[a-1]?.[w[0]-1])set.add(w[0]);}}
     for(const [a,start,end,ws] of rec.rows[n]||[]){
-      if(a===0){if(n!==9 && !(n===1&&(rec.riwayah==='hafs_an_asim'||rec.riwayah==='shubah_an_asim')) && ws.length===4 && ws.every((w,i)=>w[0]===i+1))basmala={start_ms:start,end_ms:end,words:ws,source:item.url,version:'local'};continue}
-      const ref=n+':'+a, line=lines[a-1]||[];
-      const words=ws.map(w=>{if(!line[w[0]-1])throw Error('الكلمات لا تطابق الرواية المختارة');return [ref+':'+w[0],line[w[0]-1],w[1],w[2]]});
-      readings.push({parts:[[ref,start,end,true,words.length]],words});seen.add(a);
+      if(a===0){if(n!==9&&!(n===1&&(rec.riwayah==='hafs_an_asim'||rec.riwayah==='shubah_an_asim'))&&ws.length===4&&ws.every((w,i)=>w[0]===i+1))basmala={start_ms:start,end_ms:end,words:ws,source:item.url,version:'local'};continue}
+      if(!count||a>count)continue;
+      const ref=n+':'+a,line=lines[a-1]||[],valid=ws.filter(w=>line[w[0]-1]);if(!valid.length)continue;
+      const words=valid.map(w=>[ref+':'+w[0],line[w[0]-1],w[1],w[2]]),incomplete=indexes.get(a).size!==line.length;
+      readings.push({parts:[[ref,Math.min(...valid.map(w=>w[1])),Math.max(...valid.map(w=>w[2])),true,words.length]],words,incomplete});
     }
-    const count=hfExpectedAyahs(n,rec.riwayah);
-    if(!count||seen.size!==count||Array.from({length:count},(_,i)=>i+1).some(a=>!seen.has(a)))throw Error('عدد الآيات لا يطابق الرواية المختارة أو التوقيت غير مكتمل');
     return {readings,basmala,hfSource:hfURL(item.url),hfRevision:'local-'+rec.sha256};
   }
 
 
   async function hfShard(slug,n){
     if(isMp3(slug))return mp3Shard(slug,n);
+    if(isClean(slug))return cleanShard(slug,n);
     if(importedReciters.has(slug))return importedShard(slug,n);
     throw Error('توقيت القارئ غير موجود في المستودع أو قاعدة محلية');
   }
@@ -3331,6 +3415,7 @@ SOFTWARE. -->
     if (!source) return true;
     if (source === 'repo') return !!d.repo || !!repoEntry(d.slug);
     if (source === 'mp3quran') return d.mp3q === true || isMp3(d.slug);
+    if (source === 'clean') return !!d.clean || isClean(d.slug);
     return false;
   }
   function reciterMatches(r) {
@@ -3393,6 +3478,8 @@ SOFTWARE. -->
      • ما حُذف من الرسم اختصارًا: «إِبْرَٰهِيم» ⇄ «إبراهيم»، «إِسْمَٰعِيل» ⇄ «إسماعيل»،
        «دَاوُود» ⇄ «داود» — تُحذف حروف العلّة كلها وتُطوى الحروف المكرّرة (weakDrop).
      ثلاث طبقات: مطابقة تامّة ← توحيد حروف العلّة ← حذفها. الترتيب يضمن الدقّة أولًا. */
+  // طبقة محصورة للبحث فقط؛ لا تغيّر النص القرآني ولا مطابقة توقيت mp3quran.
+  const searchNorm = t => snorm(t).replace(/(^|[^\p{L}])([وف]?)اليل(?=$|[^\p{L}])/gu, '$1$2الليل');
   const weakClass = t => t.replace(/[\u0648\u064A]/g, '\u0627');
   const weakDrop = t => t.replace(/[\u0627\u0648\u064A]/g, '').replace(/(.)\1+/g, '$1');
   /* هل الكلمتان متكافئتان رسمًا؟ (بلا أي طيّ للحروف الصحيحة: لا ص⇄س ولا غيرهما) */
@@ -3418,7 +3505,7 @@ SOFTWARE. -->
         for (let i = 0; i < lines.length; i++) {
           const t = String(lines[i] || '').trim();
           if (!t) continue;
-          const n0 = snorm(t);
+          const n0 = searchNorm(t);
           out.push({ s: sq, a: i + 1, t: t, n: n0, c: weakClass(n0), k: weakDrop(n0) });
         }
       }
@@ -3432,7 +3519,7 @@ SOFTWARE. -->
         for (let i = 1; i <= cnt; i++) t += (r.words[k + ':' + i] || '') + ' ';
         t = t.trim();
         if (!t) continue;
-        const n0 = snorm(t);
+        const n0 = searchNorm(t);
         out.push({ s: sq, a: a, t: t, n: n0, c: weakClass(n0), k: weakDrop(n0) });
       }
       out.sort((x, y) => x.s - y.s || x.a - y.a);
@@ -3450,7 +3537,7 @@ SOFTWARE. -->
      تلك الرواية — وهي التي تجعل «الرحمن» تجد «الرحمَٰن» (⇒ الرحمان) و«الظلمين» تجد «الظالمين». */
   function qMatches(idx, q) {
     if (!idx || !idx.length) return [];
-    const toks = snorm(q).split(/\s+/).filter(Boolean);
+    const toks = searchNorm(q).split(/\s+/).filter(Boolean);
     if (!toks.length) return [];
     const phrase = toks.join(' ');
     const pc = weakClass(phrase), pk = weakDrop(phrase);
@@ -3493,6 +3580,18 @@ SOFTWARE. -->
           if (ok) sc = 450;
         }
       }
+      if (sc && multi) {
+        const words=e.n.split(/\s+/).filter(Boolean);let best=-1;
+        for(let i=0;i+toks.length<=words.length;i++){
+          // تتابع الكلمات وبادئتها أولًا، ثم أقل حروف زائدة عن نص البحث.
+          if(toks.every((t,j)=>words[i+j].startsWith(t))){
+            const extra=toks.reduce((sum,t,j)=>sum+words[i+j].length-t.length,0);
+            const closeness=400-Math.min(250,extra*12)+(words.length===toks.length?20:0);
+            best=Math.max(best,closeness);
+          }
+        }
+        if(best>=0)sc+=best;
+      }
       if (sc) { ahScore.set(e, sc); strict.push({ e: e, sc: sc }); }   // تُسجَّل القوّة لتُرتَّب في الدمج أيضًا
     }
     if (strict.length) {
@@ -3517,6 +3616,11 @@ SOFTWARE. -->
         const tw = toks[0];
         const ws = e.n.split(' ');
         for (let i = 0; i < ws.length; i++) { if (subseq(ws[i], tw)) { sc = 60; break; } }
+      }
+      if(sc && !multi){
+        const words=e.n.split(/\s+/).filter(Boolean);
+        if(words.some(w=>weakDrop(w)===pk))sc+=100;
+        if(words.length===1 && weakDrop(words[0])===pk)sc+=50;
       }
       if (sc) { ahScore.set(e, sc); scored.push({ e: e, sc: sc }); }
     }
@@ -3558,10 +3662,10 @@ SOFTWARE. -->
      قوّة المطابقة: تامّة ٤ ← بادئة ٣ ← داخل الكلمة ٢ ← بحروف العلّة ١. */
   function snippet(text, q, referenceText, fullText) {
     const words = String(text).split(/\s+/).filter(Boolean);
-    const toks = snorm(q).split(/\s+/).filter(Boolean);
+    const toks = searchNorm(q).split(/\s+/).filter(Boolean);
     // الياء الممدودة في الرسم المغربي (ے) هي ياء، وليست علامة وقف.
     const score = w => {
-      const n = snorm(String(w).replace(/[\u06D2\u06D3]/g, '\u064A'));
+      const n = searchNorm(String(w).replace(/[\u06D2\u06D3]/g, '\u064A'));
       let best = 0;
       for (const t of toks) {
         if (!t) continue;
@@ -3582,7 +3686,7 @@ SOFTWARE. -->
     if (referenceText && toks.length > 1) {
       const refWords = String(referenceText).split(/\s+/).filter(Boolean);
       const matchToken = (word, tok) => {
-        const n = snorm(String(word).replace(/[\u06D2\u06D3]/g, '\u064A'));
+        const n = searchNorm(String(word).replace(/[\u06D2\u06D3]/g, '\u064A'));
         return n === tok ? 5 : n.startsWith(tok) ? 4 : n.includes(tok) ? 3 : wordEq(n, tok) ? 2 : 0;
       };
       // تفضيل عبارة متتابعة، ثم محاذاة كل كلمة على حدة بسياق الآية.
@@ -3736,7 +3840,8 @@ SOFTWARE. -->
       indexes.set(riw, idx); searched.push(riw);
       for (const e of qMatches(idx, qq)) {
         const literalKey = value => demonstrativeCanon(comparisonSpell(value).replace(/(^|[^\p{L}])([وف]?[بكل]?)ه(?:ا)?[ؤو]لا(?:ء)?/gu, '$1$2هولا'));
-        const literal = literalKey(qq), exact = literal && literalKey(e.t).includes(literal);
+        const canonicalNight = t => t.replace(/(^|[^\p{L}])([وف]?)اليل(?=$|[^\p{L}])/gu, '$1$2الليل');
+        const literal = canonicalNight(literalKey(qq)), exact = literal && canonicalNight(literalKey(e.t)).includes(literal);
         hits.push({riw, entry:e, sc:(ahScore.get(e) || 0) + (exact ? 25 : 0)});
       }
       // أظهر ما وجدناه قبل متابعة الروايات، واترك للمتصفح فرصة للرسم والتفاعل.
@@ -3755,7 +3860,7 @@ SOFTWARE. -->
 
   /* محاذاة نصوص الروايات تُجرى بالمحتوى قبل العدد؛ لا يُستدل على التطابق
      من رقم الآية وحده، ولا تُحذف فروق ألفاظ الكلمات المعروضة. */
-  function searchWords(t) { return snorm(t).split(/\s+/).filter(Boolean); }
+  function searchWords(t) { return searchNorm(t).split(/\s+/).filter(Boolean); }
   function verseSimilarity(a, b) {
     const x = searchWords(a.t).map(weakDrop), y = searchWords(b.t).map(weakDrop);
     if (!x.length || !y.length) return 0;
@@ -3779,9 +3884,9 @@ SOFTWARE. -->
   }
   function searchWordSignature(text, query) {
     const words = String(text || '').split(/\s+/).filter(Boolean), toks = searchWords(query);
-    let selected = words.filter(w => { const n = snorm(w); return toks.some(t => n.includes(t) || weakClass(n).includes(weakClass(t))); });
+    let selected = words.filter(w => { const n = searchNorm(w); return toks.some(t => n.includes(t) || weakClass(n).includes(weakClass(t))); });
     if (!selected.length) selected = words.filter(w => toks.some(t => {
-      const k = weakDrop(t); return k.length >= 3 && weakDrop(snorm(w)).includes(k);
+      const k = weakDrop(t); return k.length >= 3 && weakDrop(searchNorm(w)).includes(k);
     }));
     return [...new Set(selected.map(comparisonSpell).filter(Boolean))].sort().join('|') || 'no-match:' + comparisonSpell(text);
   }
@@ -4183,6 +4288,7 @@ SOFTWARE. -->
       if (Array.isArray(line) && line.length) return line.slice();
     }
     const key = w.s + ':' + w.a;
+    if(importedReciters.has(S.delivery?.slug)&&(S.timings?.incomplete||[]).includes(key)){const line=linesFor(w.s)[w.a-1];if(Array.isArray(line))return line.slice();}
     const hit = ayahWordCache.get(key);
     if (hit) return hit.slice();
     if (S.timings) {
@@ -4516,10 +4622,30 @@ SOFTWARE. -->
     return null;
   }
 
+  function prepareLocalGaps(t){
+    if(!t?.words?.length)return;
+    const flat=chapterWordsFor(riwayahKey(S.delivery),S.surah);if(!flat?.length)return;
+    const byRef=new Map();for(const w of t.words){const a=byRef.get(w.ref)||[];a.push(w);byRef.set(w.ref,a)}
+    const runs=[],incomplete=new Set(t.incomplete||[]);
+    for(let i=0;i<flat.length;){if(byRef.has(flat[i].ref)){i++;continue}const from=i;while(i<flat.length&&!byRef.has(flat[i].ref))i++;
+      const before=from?byRef.get(flat[from-1].ref):null,after=i<flat.length?byRef.get(flat[i].ref):null;
+      const lo=before?Math.max(...before.map(w=>w.end)):0,hi=after?Math.min(...after.map(w=>w.start)):null;
+      const groups=[];for(const x of flat.slice(from,i)){const a=+x.ref.split(':')[1];let g=groups[groups.length-1];if(!g||g.a!==a){g={a,weight:0};groups.push(g)}g.weight++;incomplete.add(S.surah+':'+a)}
+      if(hi===null||hi>=lo)runs.push({start:lo,end:hi,groups});
+    }t.localGaps=runs;t.incomplete=Array.from(incomplete);
+  }
+  function localGapAt(t,ms){
+    return (t?.localGaps||[]).some(r=>{const end=r.end===null?(Number.isFinite(audio.duration)?audio.duration*1000:null):r.end;return end!==null&&end>r.start&&ms>=r.start&&ms<end;});
+  }
+  const warnedLocalMissing=new Set();
   const warnedMp3Incomplete=new Set();
   function applyTimings(t) {
     if(t?.hfRevision?.startsWith('mp3q-')&&t.incomplete?.length){const key=S.delivery?.slug+'|'+S.surah;if(!warnedMp3Incomplete.has(key)){warnedMp3Incomplete.add(key);toast('بعض كلمات السورة بلا توقيت من المصدر؛ التظليل تقريبي عندها','',5000);}}
     S.timings = t;
+    if((importedReciters.has(S.delivery?.slug)&&!isMp3(S.delivery?.slug))||isClean(S.delivery?.slug)){
+      prepareLocalGaps(t);
+      if(t?.localGaps?.length||!t?.words?.length){const key=S.delivery.slug+'|'+S.surah;if(!warnedLocalMissing.has(key)){warnedLocalMissing.add(key);toast('بعض التوقيتات غير متاحة؛ يستمر الصوت دون تظليل عند غياب التوقيت','',6000);}}
+    }
     ayahWordCache = new Map();
     try { tlKey = ''; pushNativeTimeline(true); } catch (e) { }
     if (S.activeWord && S.activeWord.est) { S.activeWord = null; S.activeRef = null; }
@@ -4562,6 +4688,7 @@ SOFTWARE. -->
     t = t || S.timings;
     if (!t || !t.words || !t.words.length) return null;
     const basmala=preludeInfo(); if(basmala)return {start:basmala.start,end:basmala.end,prelude:true,ref:null};
+    if((t.localGaps||[]).some(r=>r.start===0))return {start:0,end:0,prelude:true,ref:null};
     const exact = t.words.find(w => w.ref === S.surah + ':1:1');
     if (exact) return exact;
     return t.words.reduce((a, b) => (b.start < a.start ? b : a), t.words[0]);
@@ -4602,11 +4729,17 @@ SOFTWARE. -->
       return;
     }
     if (!S.timings) {
+      if((importedReciters.has(S.delivery?.slug)&&!isMp3(S.delivery?.slug))||isClean(S.delivery?.slug)){if(S.activeWord){S.activeWord=null;S.activeRef=null;renderTicker();refreshMediaAyah(true)}return;}
       const p0 = prelude();
       if (p0 && preludeActive(p0, ms)) { renderTicker(); return; }
       estimateSync(ms); return;
     }
     const pre = prelude();
+    const gap=(importedReciters.has(S.delivery?.slug)||isClean(S.delivery?.slug))?localGapAt(S.timings,ms):null;
+    if(gap&&!(pre&&pre.known&&ms<pre.end)){
+      const changed=!!S.activeWord; S.activeWord=null;S.activeRef=null;S.lastMs=ms;
+      if(changed){renderTicker();refreshMediaAyah(true);}if(els.heroEyebrow)els.heroEyebrow.textContent='يُتلى الآن · التوقيت غير متاح';return;
+    }
     const w = findWord(ms);
     if (!w || (pre && pre.known && ms < pre.end)) {
       // قبل أول كلمة موقّتة: البسملة هي المعروضة (والتظليل يعود إليها عند التقديم/الإعادة)
@@ -4789,14 +4922,16 @@ SOFTWARE. -->
 
   /* يرسم التلاوة حرفًا حرفًا: الحروف المقروءة تتلوّن تراكميًا، والحرف الجاري يلمع،
      وما لم يُقرأ يبقى باهتًا (لون الكلمة نفسها) فلا تظهر الكلمة كاملة قبل قراءتها. */
+  // لا نعيد إنشاء نطاقات التظليل عند كل إطار إذا لم يتغيّر الحرف فعليًا.
+  let lastLetterPaint = null;
   function paintLetter(el, w, ms, kind) {
     if (!HL_SUPPORT) return;
     const key = kind === 'red' ? 'qred' : 'qgold';
-    if (S.hl !== 'letter' || !el || !w) { CSS.highlights.delete(key); CSS.highlights.delete('qlet'); return; }
+    if (S.hl !== 'letter' || !el || !w) { lastLetterPaint=null; CSS.highlights.delete(key); CSS.highlights.delete('qlet'); return; }
     const ts = clusterTimes(el, w);
     if (!ts) {
       // لا توقيت حروف لهذه الكلمة: نُظهر الكلمة الجارية كاملة بدل تظليل مضلّل
-      CSS.highlights.delete(key); CSS.highlights.delete('qlet');
+      lastLetterPaint=null; CSS.highlights.delete(key); CSS.highlights.delete('qlet');
       if (kind !== 'red') el.classList.add('nolt');
       return;
     }
@@ -4807,6 +4942,11 @@ SOFTWARE. -->
       if (t >= ts[i][1]) done = i + 1;
       else if (t >= ts[i][0]) { cur = i; break; }
     }
+    // في فراغ قصير بين حرفين، نُبقي الحرف السابق مرئيًا بدل وميضه واختفائه.
+    // حدود المصدر نفسها لا تتغير، ويُلغى هذا الأثر عند التقديم أو تغيير الكلمة.
+    if(cur<0 && done>0 && done<ts.length && t>=ts[done-1][1] && t<ts[done][0] && ts[done][0]-ts[done-1][1]<=80){cur=done-1;done=cur;}
+    if(lastLetterPaint && lastLetterPaint.el===el && lastLetterPaint.w===w && lastLetterPaint.key===key && lastLetterPaint.done===done && lastLetterPaint.cur===cur)return;
+    lastLetterPaint={el,w,key,done,cur};
     // الحروف المقروءة فقط (لا يشمل الحرف الجاري ولا يُظهر الكلمة كاملة قبل قراءتها)
     if (done > 0) {
       const read = rangeOfClusters(el, 0, done - 1);
@@ -4820,6 +4960,7 @@ SOFTWARE. -->
   }
 
   function clearLetters() {
+    lastLetterPaint=null;
     if (!HL_SUPPORT) return;
     CSS.highlights.delete('qgold');
     CSS.highlights.delete('qlet');
@@ -4881,6 +5022,7 @@ SOFTWARE. -->
   async function audioMapFor(d) {
     if (!d) return null;
     if (isMp3(d.slug)) {const map=mp3Records.get(d.slug).urls;S.audioMap.set(d.slug,Promise.resolve(map));return map;}
+    if (isClean(d.slug)) {const map=cleanRecords.get(d.slug).urls;S.audioMap.set(d.slug,Promise.resolve(map));return map;}
     if(repoEntry(d.slug))return (await ensureRepoDatabase(d.slug)).urls;
     if (importedReciters.has(d.slug)) return importedReciters.get(d.slug).urls;
     const key = d.slug;
@@ -4917,6 +5059,7 @@ SOFTWARE. -->
       timer=setTimeout(finish,6000);poll=setInterval(check,250);check();
     });
   }
+  const warnedLocalDuration=new Set();
   let playRequest=0;
   audio.pause=function(){playRequest++;S.pendingPlay=false;return audioNativePause()};
   audio.play=async function(){
@@ -4924,6 +5067,33 @@ SOFTWARE. -->
     if(!slug||!src)throw Error('اختر تسجيلًا أولًا');
     const current=()=>token===playToken&&S.delivery?.slug===slug&&S.surah===n&&audio.src===src;
     try{
+      if(isClean(slug)){
+        const actual=hfURL(await hfActualSource(slug,n)),expected=hfURL(cleanRecords.get(slug)?.urls[n]?.url);
+        if(!actual||actual!==expected)throw Error('الصوت لا يطابق المصدر');
+        if(!S.timings?.hfSource||S.timings.hfSource!==actual)await loadTimings(slug,n);
+        if(!current()||request!==playRequest)throw Error('تغيّر طلب التشغيل');
+        if(!S.timings?.words?.length){const key=slug+'|'+n;if(!warnedLocalDuration.has(key)){warnedLocalDuration.add(key);toast('توقيت الكلمات غير متاح؛ سيستمر الصوت دون تظليل','',6000)}}
+      }else if(importedReciters.has(slug)&&!isMp3(slug)){
+        let actual=hfURL(await hfActualSource(slug,n)),expected=hfURL(importedReciters.get(slug)?.urls[n]?.url);
+        if(!actual||!expected||actual!==expected)throw Error('لا يمكن التحقق من مصدر الصوت');
+        if(!S.timings?.hfSource||S.timings.hfSource!==actual)await loadTimings(slug,n);
+        if(!current())throw Error('تغيّر التسجيل');
+        actual=hfURL(await hfActualSource(slug,n));if(!actual||actual!==expected)throw Error('الصوت لا يطابق الرابط المسجل في القاعدة');
+        const t=S.timings;if(t?.hfSource&&t.hfSource!==actual)throw Error('الصوت لا يطابق توقيت التسجيل');
+        if(audio.readyState<1)await new Promise((resolve,reject)=>{
+          const timer=setTimeout(()=>{clean();reject(Error('تعذّر تحميل معلومات الصوت'))},15000);
+          function clean(){clearTimeout(timer);audio.removeEventListener('loadedmetadata',ok);audio.removeEventListener('error',bad)}
+          function ok(){clean();resolve()}function bad(){clean();reject(Error('تعذّر تحميل الصوت'))}
+          audio.addEventListener('loadedmetadata',ok);audio.addEventListener('error',bad);
+        });
+        if(!current()||request!==playRequest)throw Error('تغيّر طلب التشغيل');
+        if(!Number.isFinite(audio.duration)||audio.duration<=0)throw Error('تعذّر تحديد مدة الصوت');
+        const limit=Math.min(audio.duration*1000,S.chapterBounds?.end!=null?S.chapterBounds.end*1000:Infinity);
+        const bad=(t?.words||[]).filter(w=>w.end>limit+1500);
+        if(bad.length){const missing=new Set(t.incomplete||[]);for(const w of bad)missing.add(w.s+':'+w.a);t.incomplete=Array.from(missing);
+          const key=slug+'|'+n;if(!warnedLocalDuration.has(key)){warnedLocalDuration.add(key);toast('بعض التوقيتات تتجاوز مدة الصوت؛ قد لا يطابق التظليل التلاوة','err',6000)}}
+        if(!t?.words?.length){const key=slug+'|'+n;if(!warnedLocalDuration.has(key)){warnedLocalDuration.add(key);toast('توقيت الكلمات غير متاح لهذه السورة؛ سيستمر الصوت دون تظليل دقيق','',5000)}}
+      }else{
       let actual=hfURL(await hfActualSource(slug,n));
       if(!S.timings?.hfSource||!actual||S.timings.hfSource!==actual||!hfComplete(S.timings,n,S.delivery?.riwayah||'hafs_an_asim'))await loadTimings(slug,n);
       if(!current())throw Error('تغيّر التسجيل');
@@ -4938,6 +5108,7 @@ SOFTWARE. -->
       if(!current()||request!==playRequest)throw Error('تغيّر طلب التشغيل');
       if(!Number.isFinite(audio.duration)||audio.duration<=0||t.words.some(w=>w.end>audio.duration*1000+1500))throw Error('توقيتات السورة لا تتوافق مع مدة الصوت');
       if(S.chapterBounds?.end!=null && t.words.some(w=>w.end>S.chapterBounds.end*1000+1500))throw Error('التوقيت خارج حدود السورة في الملف');
+      }
       S.shownRec=S.reciter; S.shownDel=S.delivery;
       if (S.pendingRecToast) { const msg=S.pendingRecToast; S.pendingRecToast=''; toast(msg,'',3200,true); }
       setHero(); setMediaSession();
@@ -5204,6 +5375,7 @@ SOFTWARE. -->
     if (S.timings && S.timings.spans.length) {
       return S.timings.spans.map(x => ({ a: x.a, start: x.start, end: x.end }));
     }
+    if((importedReciters.has(S.delivery?.slug)&&!isMp3(S.delivery?.slug))||isClean(S.delivery?.slug))return [];
     const lines = linesFor(S.surah);
     const dur = (audio.duration || 0) * 1000;
     if (!dur || !lines.length) return [];
@@ -6129,7 +6301,8 @@ SOFTWARE. -->
         return;
       }
       const all = S.DB.meta.map((m, i) => ({ m: m, n: i + 1 }));
-      const picked = q ? all.filter(x => norm(x.m.ar + ' ' + x.m.en).includes(q) || String(x.n) === q).slice(0, 8) : all;
+      const queryName=searchNorm(raw);
+      const picked = q ? all.filter(x => searchNorm(x.m.ar + ' ' + x.m.en).includes(queryName) || String(x.n) === q).slice(0, 8) : all;
       list._surahs = picked;
       list.innerHTML = picked.map((x, i) => `<button class="cmdk-item" data-i="${i}">${icon('book')}
         <span>${esc(x.m.ar)}</span>
@@ -6938,10 +7111,15 @@ THE SOFTWARE.
     const hasReminder=!!(window.MihrabNative&&!window.MihrabNative.desktop&&typeof window.MihrabNative.reminderEnabled==='function');
     const ov=openModal(`<div class="modal-head"><h3>عن التطبيق والاختصارات</h3><span class="spacer"></span><button class="modal-close" data-close>${icon('close')}</button></div>
       <p style="font-size:12.5px;color:var(--text-2);line-height:1.9;margin-bottom:14px">
-        «محراب القرآن» — الإصدار <b dir="ltr">1.0.1</b>. تعتمد التلاوات على مستودع محراب وموقع <b>mp3quran</b>؛ نتقدّم بجزيل الشكر لفريق الموقع على إتاحة التلاوات وخدماتها.
+        «محراب القرآن» — الإصدار <b dir="ltr">1.0.2</b>. تعتمد التلاوات على مستودع محراب وموقع <b>mp3quran</b>؛ نتقدّم بجزيل الشكر لفريق الموقع على إتاحة التلاوات وخدماتها.
         المتاح من MP3Quran: <span id="helpMp3Counts">${esc(mp3StatsText())}</span>.<br>
         تُحمّل نصوص الروايات وخطوطها من مستودع محراب بعد التثبيت وتُحفظ للاستخدام دون اتصال. تتطلب التلاوات والتوقيتات اتصالًا ما لم تُحفظ مسبقًا.
       </p>
+      <section aria-label="نبذة عن مشروع استمع للقرآن" style="border-top:1px solid var(--gold);padding:12px 0 0;margin:0 0 14px;font-size:12.5px;line-height:1.9;color:var(--text-2)">
+        <strong>نبذة عن مشروع استمع للقرآن</strong>
+        <p style="margin:5px 0">مشروع «استمع للقرآن» يتيح تلاوات عولجت لتقليل ضوضاء الخلفية والطنين، ويوفر بثًا بجودة ٤٨ كيلوهرتز وواجهة مجانية للتلاوات والتوقيتات. شكرًا للقائمين على المشروع على إتاحة هذه الخدمة.</p>
+        <p style="margin:5px 0">للاستماع من محراب، اختر «تلاوات بدون ضوضاء» من قائمة مصدر القارئ. عند غياب توقيت الكلمات تستمر التلاوة دون تظليلها.</p>
+      </section>
       <button class="btn sm gold" type="button" data-start-tour>تلميحات التطبيق</button>
       <div class="kbd-grid" style="margin-top:12px">
         ${[['Space', 'تشغيل / إيقاف'], ['→ / ←', 'تقديم / إرجاع ٥ ثوانٍ'], ['↑ / ↓', 'مستوى الصوت'], ['N / P', 'السورة التالية / السابقة'],
@@ -6969,6 +7147,7 @@ THE SOFTWARE.
       <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap">
         <a class="btn sm" href="https://github.com/nacer80/mihrab" target="_blank" rel="noopener">مستودع محراب</a>
         <a class="btn sm" href="https://www.mp3quran.net/ar/" rel="noopener">زيارة موقع MP3Quran</a>
+        <a class="btn sm" href="https://listen2quran.app/" target="_blank" rel="noopener noreferrer">زيارة مشروع استمع للقرآن</a>
 
 
       </div>`);
@@ -8104,7 +8283,7 @@ THE SOFTWARE.
   }
   async function refreshLive(silent) {
     try{await refreshRepo();setNet('online','متصل');if(els.bannerSlot?.querySelector('.offline-banner'))els.bannerSlot.innerHTML='';}
-    catch(e){S.reciters=mergeImported([]);renderReciters();paintStats(null);if(!silent)toast('تعذر تحديث كتالوج المستودع؛ تُستخدم النسخة المحفوظة','err');}
+    catch(e){S.reciters=mergeImported([]);renderReciters();paintStats(null);if(!silent)toast('تعذر تحديث كتالوج المستودع؛ تُستخدم النسخة المحفوظة أو المرفقة وقد لا تكون الأحدث','err');}
   }
 
   function compressRanges(nums) {
@@ -8195,7 +8374,7 @@ THE SOFTWARE.
     if(!r?.blob||/^(text\/|image\/)|json|xml|pdf/i.test(r.blob.type||''))return null;
     // A saved recording may belong to the previous release. Keep it on disk,
     // but do not silently pair it with a newer recording's timings.
-    const expected=mp3Records.get(slug)?.urls?.[n]?.url || importedReciters.get(slug)?.urls?.[n]?.url;
+    const expected=mp3Records.get(slug)?.urls?.[n]?.url || cleanRecords.get(slug)?.urls?.[n]?.url || importedReciters.get(slug)?.urls?.[n]?.url;
     if(expected && (!r.sourceUrl || hfURL(r.sourceUrl)!==hfURL(expected)))return null;
     return r;
   }
@@ -8915,7 +9094,7 @@ THE SOFTWARE.
 
     S.searchReciters=[];
     if(document.readyState==='loading')await new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true}));
-    await loadMp3Catalog();
+    await loadMp3Catalog();await loadCleanCatalog();
     await loadImported();await restoreRepo();S.reciters=mergeImported([]);
     S.ts = {}; // coverage is only marked after checking the requested chapter
     paintStats(null);
