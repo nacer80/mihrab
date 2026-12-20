@@ -971,6 +971,7 @@ body.portrait-listen-compact .shell{padding-bottom:18px}
 .tm-fix-link{display:inline-block;margin-inline-start:6px;color:var(--accent);font-weight:700;font-size:12px;white-space:nowrap}
 .tm-fix-s{margin-top:8px;font-size:12px;color:var(--gold-2);font-weight:700}
 /* ---------- أوضاع التسميع الثلاثة ---------- */
+select.tm-sel{width:100%;cursor:pointer}
 .tm-modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 6px}
 .tm-mode{display:block;text-align:right;padding:10px 10px 9px;border-radius:12px;background:var(--chip);border:1.5px solid var(--line);cursor:pointer;font:inherit;color:var(--text);transition:border-color .15s,background .15s,transform .1s}
 .tm-mode:active{transform:scale(.985)}
@@ -9468,7 +9469,8 @@ THE SOFTWARE.
     wordsTotal: 0, stats: { jali: 0, khafi: 0, hifz: 0, fixed: 0 },
     endTimer: 0, reached: false, lastSig: '',
     mode: 'hifz', dim: true, streamP: null, recPlaying: false,
-    awaitAyah: 0, ayahSched: 0, ayahSchedA: 0, corrected: null
+    awaitAyah: 0, ayahSched: 0, ayahSchedA: 0, ayahSchedW: 0, corrected: null,
+    esmUsed: null
   };
   window.__tmOn = false;
   let tmRefTried = false;
@@ -9777,7 +9779,8 @@ THE SOFTWARE.
         if (w.ayah !== TM.cur.a || w.word !== TM.cur.w) {
           TM.cur = { s: w.surah, a: w.ayah, w: w.word };
           TM.observed.add(w.surah + ':' + w.ayah + ':' + w.word);
-          if (TM.mode === 'tahfidh') tmTahfidhAdvance(w);
+          if (TM.mode === 'tahfidh') tmTahfidhAdvance(w, !!(best && best.word));
+          if (TM.mode === 'murojaa') tmPreseekWord(w);
           if (w.ayah === TM.to && w.word >= tmWords(TM.surah, TM.to).length) tmEndReached();
         }
         tmRender();
@@ -9992,13 +9995,13 @@ THE SOFTWARE.
      نفس الملف (محفوظ على الجهاز أو عبر proxied) ونفس loadTimings المقترن بالقارئ. */
   async function tmAudioReady() {
     if (!S.delivery || !S.delivery.slug) throw { name: 'TasmeeAudioError', message: 'تسميع المقرئ يحتاج قارئًا — اختر قارئًا من الصفحة الرئيسية أولًا.' };
-    const s = S.surah;
+    const s = TM.surah || S.surah;
     try { serviceHold = false; } catch (_) { }
     /* الفحص السريع نفسه كما في playAyah: ملف السورة محمّل ⇒ لا إعادة تحميل */
-    if (!audio.src) {
+    if (!audio.src || S.surah !== s) {
       await playSurah(s, { autoplay: false, quiet: true });
     }
-    if (!audio.src) throw { name: 'TasmeeAudioError', message: 'تعذّر تجهيز صوت السورة لهذا القارئ — جرّب قارئًا آخر أو حمّل السورة من زر التنزيل.' };
+    if (!audio.src || S.surah !== s) throw { name: 'TasmeeAudioError', message: 'تعذّر تجهيز صوت السورة لهذا القارئ — جرّب قارئًا آخر أو حمّل السورة من زر التنزيل.' };
     setLoading(false);
     /* التوقيتات الفعلية المقترنة بهذا القارئ (نفس loadTimings في وضع الاستماع) */
     try { await loadTimings(S.delivery.slug, s); } catch (_) { }
@@ -10020,6 +10023,22 @@ THE SOFTWARE.
       });
     }
     if (!(audio.readyState >= 1)) throw { name: 'TasmeeAudioError', message: 'تعذّر تحميل بيانات الصوت — تحقق من الاتصال أو حمّل السورة.' };
+    /* تدفئة موضع بداية الجلسة — جلب النطاق مسبقًا يجعل أول تشغيل فوريًا */
+    try {
+      const t2 = S.timings;
+      const sp = t2 && Array.isArray(t2.spans) && t2.spans.find(function (x) { return x.s === s && x.a === (TM.from || 1); });
+      if (sp) audio.currentTime = Math.max(0, (sp.start + 10) / 1000);
+    } catch (_) { }
+  }
+
+  function tmSurahOptions(sel) {
+    const total = (S.DB && S.DB.meta && S.DB.meta.length) || 114;
+    let h = '';
+    for (let i = 1; i <= total; i++) {
+      const nm = tmSurahName(i) || ('سورة ' + i);
+      h += '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + esc(nm) + ' — ' + arN(ayahCount(i)) + ' آية</option>';
+    }
+    return h;
   }
 
   function tmEyebrowText() {
@@ -10060,6 +10079,41 @@ THE SOFTWARE.
     });
   }
 
+  /* تدفئة موضع الصوت قبل الحاجة — جلب نطاق البايت مبكرًا يجعل بدء التشغيل فوريًا */
+  function tmPreseek(ms) {
+    if (!TM.on || TM.recPlaying || !ms || !(ms.end > ms.start)) return;
+    if (!audio.src || !(audio.readyState >= 1) || !audio.paused) return;
+    try {
+      const target = Math.max(0, ms.start / 1000);
+      if (Math.abs((audio.currentTime || 0) - target) < 0.25) return;
+      audio.currentTime = target;
+    } catch (_) { }
+  }
+  function tmPreseekWord(w) {
+    if (!w || TM.mode !== 'murojaa') return;
+    const t = S.timings;
+    if (!t || !Array.isArray(t.words)) return;
+    let wobj = null;
+    for (let i = 0; i < t.words.length; i++) {
+      const x = t.words[i];
+      if (x.s === w.surah && x.a === w.ayah && x.w === w.word) { wobj = x; break; }
+      if (x.s == null && x.ref && x.ref === (w.surah + ':' + w.ayah + ':' + w.word)) { wobj = x; break; }
+    }
+    if (!wobj) return;
+    let b = null;
+    try { b = wordPreviewBounds(wobj, t.words); } catch (_) { b = null; }
+    tmPreseek(b);
+  }
+  function tmPreseekAyah(a) {
+    if (!TM.on || TM.recPlaying || TM.mode !== 'tahfidh') return;
+    const t = S.timings;
+    if (!t || !Array.isArray(t.spans)) return;
+    for (let i = 0; i < t.spans.length; i++) {
+      const sp = t.spans[i];
+      if (sp.s === TM.surah && sp.a === a && sp.end > sp.start) { tmPreseek({ start: sp.start + 10, end: sp.end }); return; }
+    }
+  }
+
   /* وضع «مع المقرئ»: تشغيل صوت القارئ للكلمة المصحَّح فورًا —
      عبر wordPreviewBounds + seekAndPlay كما يفعل زر معاينة الكلمة في وضع الاستماع */
   async function tmCorrectWord(s, a, w) {
@@ -10080,9 +10134,9 @@ THE SOFTWARE.
     tmChip('🔊 القارئ يصحّح…', true);
     try { tmRender(); tmBar(); } catch (_) { }
     tmMuteMic(true);
-    await new Promise(function (r) { setTimeout(r, 100); });
+    await new Promise(function (r) { setTimeout(r, 30); });
     const ok = await tmPlaySpan(bounds, wobj);
-    await new Promise(function (r) { setTimeout(r, 150); });
+    await new Promise(function (r) { setTimeout(r, 100); });
     tmMuteMic(false);
     TM.recPlaying = false;
     tmChip(null);
@@ -10123,9 +10177,9 @@ THE SOFTWARE.
     tmChip('🔊 القارئ يتلو الآية ' + arN(a) + '…', true);
     try { tmRender(); tmBar(); } catch (_) { }
     tmMuteMic(true);
-    await new Promise(function (r) { setTimeout(r, 120); });
+    await new Promise(function (r) { setTimeout(r, 40); });
     const ok = await tmPlaySpan(ms, lastW || undefined);
-    await new Promise(function (r) { setTimeout(r, 220); });
+    await new Promise(function (r) { setTimeout(r, 150); });
     tmMuteMic(false);
     TM.recPlaying = false;
     tmChip(null);
@@ -10137,34 +10191,85 @@ THE SOFTWARE.
   }
 
   /* تقدم المستخدم في وضع التحفيظ: بعد انتهاء الآية المطلوبة يُسمع التالي */
-  function tmTahfidhAdvance(w) {
+  function tmTahfidhAdvance(w, observed) {
     if (!TM.on || TM.mode !== 'tahfidh' || !w) return;
     if (TM.recPlaying) return;
+    if (observed === undefined) observed = true;
+    tmPreseekAyah(TM.awaitAyah + 1);   /* أثناء تلاوتك للآية الحالية نجهّز التالية */
     if (TM.ayahSched) {
-      clearTimeout(TM.ayahSched); TM.ayahSched = 0;
-      if (w.ayah === TM.ayahSchedA && w.word > 1) TM.awaitAyah = w.ayah;   /* تلاها المستخدم بلا صوت */
-      TM.ayahSchedA = 0;
+      /* إلغاء فقط عند تلاوة مُشاهَدة فعليًا للآية التالية (الأحداث المتوقَّعة وحدها لا تلغي) */
+      const inNext = (w.ayah === TM.ayahSchedA);
+      const progressed = observed && inNext && ((TM.ayahSchedW || 0) === 0 ? true : w.word > TM.ayahSchedW);
+      const jumped = observed && w.ayah > TM.ayahSchedA;
+      if (progressed || jumped) {
+        clearTimeout(TM.ayahSched); TM.ayahSched = 0; TM.ayahSchedA = 0; TM.ayahSchedW = 0;
+        TM.awaitAyah = w.ayah;   /* يواصل المستخدم بنفسه — بلا تشغيل */
+      }
     }
-    if (w.ayah <= TM.awaitAyah || w.ayah > TM.to) return;
-    if (w.ayah === TM.awaitAyah + 1 && w.word === 1) {
-      TM.ayahSchedA = w.ayah;
+    if (w.ayah > TM.to || w.ayah < TM.from) return;
+    if (TM.ayahSched) return;
+    let lastDone = false;
+    if (TM.awaitAyah >= TM.from && w.ayah === TM.awaitAyah) {
+      let lenA = 0;
+      try { lenA = tmWords(TM.surah, TM.awaitAyah).length; } catch (_) { }
+      lastDone = lenA > 0 && w.word >= lenA;
+    }
+    const nextStart = (w.ayah === TM.awaitAyah + 1);
+    const jump = (w.ayah > TM.awaitAyah + 1);
+    let target = 0, schedW = 0;
+    if (lastDone) { target = TM.awaitAyah + 1; schedW = 0; }
+    else if (nextStart) { target = w.ayah; schedW = w.word; }
+    if (target && target <= TM.to) {
+      TM.ayahSchedA = target; TM.ayahSchedW = schedW;
       TM.ayahSched = setTimeout(function () {
-        TM.ayahSched = 0; TM.ayahSchedA = 0;
-        if (TM.on && TM.mode === 'tahfidh' && !TM.recPlaying && w.ayah > TM.awaitAyah) tmAyahPlay(w.ayah).catch(function () { });
-      }, 800);
-    } else {
+        TM.ayahSched = 0; TM.ayahSchedA = 0; TM.ayahSchedW = 0;
+        if (TM.on && TM.mode === 'tahfidh' && !TM.recPlaying && target > TM.awaitAyah) tmAyahPlay(target).catch(function () { });
+      }, 450);
+    } else if (jump) {
       TM.awaitAyah = w.ayah;   /* قفز إلى آية أبعد — أعد المزامنة بلا تشغيل */
     }
   }
 
+  /* ==================== تحديث النموذج عند بداية الجلسة ====================
+     المصدر المعتمد: إصدار npm الأحدث لـ @tilawa/core؛ الوحدة الجديدة تحمل سجل
+     نماذجها (مسارات ثابتة + sha256) فتنزّل المحرك النموذج الجديد تلقائيًا. */
+  function tmVerNewer(a, b) {
+    const pa = String(a || '').split('.'), pb = String(b || '').split('.');
+    for (let i = 0; i < 3; i++) {
+      const x = parseInt(pa[i], 10) || 0, y = parseInt(pb[i], 10) || 0;
+      if (x > y) return true;
+      if (x < y) return false;
+    }
+    return false;
+  }
+  async function tmPickEsmUrl() {
+    const cur = (TM_ESM.match(/@tilawa\/core@([^/?]+)/) || [])[1] || '0.0.0';
+    try {
+      const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) { } }, 4000) : 0;
+      const r = await fetch('https://registry.npmjs.org/@tilawa/core/latest', ctrl ? { signal: ctrl.signal } : undefined);
+      if (timer) clearTimeout(timer);
+      if (!r || !r.ok) return { url: TM_ESM, updated: null };
+      const j = await r.json();
+      const v = j && j.version;
+      if (v && v !== cur && tmVerNewer(v, cur)) return { url: TM_ESM.replace(/@tilawa\/core@[^/?]+/, '@tilawa/core@' + v), updated: v };
+    } catch (_) { }
+    return { url: TM_ESM, updated: null };
+  }
+
   /* تحذير وضع القارئ داخل نافذة الإعداد */
-  function tmModeWarn(m) {
+  function tmModeWarn(m, surah) {
     const el = document.getElementById('tmAudioWarn');
     if (!el) return;
     if (m === 'hifz') { el.hidden = true; return; }
+    const sh = (surah >= 1 && surah <= 114) ? surah : S.surah;
     const bits = [];
-    bits.push(S.delivery ? ('القارئ: ' + (S.delivery.name || S.delivery.slug)) : 'لم يُختر قارئ بعد — اختر قارئًا من الصفحة الرئيسية');
-    bits.push((S.timings && S.timings.words && S.timings.words.length) ? 'التوقيتات جاهزة ✓' : 'التوقيتات تُجلب عند البدء');
+    let rname = '';
+    try { rname = (S.reciter && (S.reciter.ar || S.reciter.name)) || (S.delivery && (S.delivery.name || S.delivery.reciter)) || ''; } catch (_) { }
+    bits.push(S.delivery ? ('القارئ: ' + (rname || 'القارئ المحدد')) : 'لم يُختر قارئ بعد — اختر قارئًا من الصفحة الرئيسية');
+    const readyT = (S.surah === sh && S.timings && Array.isArray(S.timings.words) && S.timings.words.length &&
+      S.timings.words.some(function (x) { return x.s === sh || (x.ref && +String(x.ref).split(':')[0] === sh); }));
+    bits.push(readyT ? 'التوقيتات جاهزة ✓' : 'التوقيتات تُجلب عند البدء');
     bits.push('يحتاج صوت السورة مُحمَّلًا أو عبر الإنترنت');
     el.textContent = '🎙 ' + bits.join(' · ');
     el.hidden = false;
@@ -10209,7 +10314,7 @@ THE SOFTWARE.
       '<p class="tm-intro">يتبعك الميكروفون <b>كلمة بكلمة</b> حتى آخر السورة ويصحّح <b>اللحن الجلي</b> (الحروف والحركات) و<b>اللحن الخفي</b> (التجويد) و<b>أخطاء الحفظ</b>، ثم يصدر تقريرًا — و<b>صوتك لا يغادر جهازك</b>. اختر الوضع: <b>حفظ</b> أو <b>مع المقرئ</b> أو <b>تحفيظ بالآية</b>.</p>' +
       chips + guide +
       '<div class="tm-form">' +
-      '<div><label>السورة</label><div class="tm-sel">' + esc(nm) + ' — ' + arN(n) + ' آية</div></div>' +
+      '<div><label for="tmSurahSel">السورة</label><select id="tmSurahSel" class="tm-sel">' + tmSurahOptions(s) + '</select></div>' +
       '<div><label for="tmFrom">ابدأ من الآية</label><input id="tmFrom" type="number" min="1" max="' + n + '" value="1" inputmode="numeric"></div>' +
       '</div>' +
             '<div class="tm-modes" role="radiogroup" aria-label="وضع التسميع">' +
@@ -10244,20 +10349,42 @@ THE SOFTWARE.
     });
     const fromEl0 = document.getElementById('tmFrom');
     const quoteEl = document.getElementById('tmQuote');
+    const selSurah = function () {
+      const el = document.getElementById('tmSurahSel');
+      const v = parseInt(el && el.value, 10);
+      return (v >= 1 && v <= 114) ? v : s;
+    };
     const drawQuote = function () {
       if (!quoteEl) return;
+      const cs = selSurah();
+      const cn = ayahCount(cs);
       let a = parseInt((fromEl0 && fromEl0.value) || '1', 10);
       if (!(a >= 1)) a = 1;
-      if (a > n) a = n;
+      if (a > cn) a = cn;
       let ws = [];
-      try { ws = tmWords(s, a) || []; } catch (_) { }
+      try { ws = tmWords(cs, a) || []; } catch (_) { }
       const MAXQ = 16;
       quoteEl.innerHTML = ws.length
         ? '<div class="tm-quote-b">' + esc(ws.slice(0, MAXQ).join(' ')) + (ws.length > MAXQ ? ' …' : '') + '</div>' +
-          '<div class="tm-quote-l">من الآية ' + arN(a) + ' · ' + esc(nm) + '</div>'
+          '<div class="tm-quote-l">من الآية ' + arN(a) + ' · ' + esc(tmSurahName(cs) || '') + '</div>'
         : '';
     };
     drawQuote();
+    const selEl0 = document.getElementById('tmSurahSel');
+    if (selEl0 && selEl0.addEventListener) selEl0.addEventListener('change', function () {
+      const ns = selSurah();
+      const nn = ayahCount(ns);
+      const fromEl = document.getElementById('tmFrom');
+      if (fromEl) {
+        fromEl.max = String(nn);
+        const fv = parseInt(fromEl.value, 10);
+        if (fv > nn) fromEl.value = String(nn);
+      }
+      drawQuote();
+      let mm = 'hifz'; try { mm = store.get('tasmeeMode', 'hifz') || 'hifz'; } catch (_) { }
+      if (!TM_MODE_AR[mm]) mm = 'hifz';
+      tmModeWarn(mm, ns);
+    });
     (function () {
       let btns = [];
       try { btns = Array.prototype.slice.call(document.querySelectorAll('.tm-mode')); } catch (_) { }
@@ -10269,10 +10396,10 @@ THE SOFTWARE.
           btns.forEach(function (x) { x.classList.toggle('on', x === b); });
           const dimRow = document.getElementById('tmDimRow');
           if (dimRow) dimRow.hidden = (m !== 'hifz');
-          tmModeWarn(m);
+          tmModeWarn(m, selSurah());
         });
       });
-      tmModeWarn(md);
+      tmModeWarn(md, s);
     })();
     if (fromEl0) { fromEl0.addEventListener('input', drawQuote); fromEl0.addEventListener('change', drawQuote); }
     const lb = document.getElementById('tmLast');
@@ -10302,13 +10429,24 @@ THE SOFTWARE.
     setP('التحضير…', .04);
     TM.abort = new AbortController();
     try {
-      if (!TM.mod) {
-        setP('تحميل الوحدة…', .07);
-        TM.mod = await import(TM_ESM);
+      setP('فحص تحديث النموذج…', .06);
+      let pick = { url: TM_ESM, updated: null };
+      try { pick = await tmPickEsmUrl(); } catch (_) { }
+      if (!TM.mod || TM.esmUsed !== pick.url) {
+        setP(pick.updated ? 'تحديث الوحدة…' : 'تحميل الوحدة…', .07);
+        try { TM.mod = await import(pick.url); }
+        catch (impErr) {
+          if (pick.url === TM_ESM) throw impErr;
+          pick = { url: TM_ESM, updated: null };
+          TM.mod = await import(TM_ESM);
+        }
+        TM.esmUsed = pick.url;
+        if (pick.updated) { TM.tilawa = null; }   /* وحدة جديدة ⇒ محرك ونموذج جديدان */
         if (!alive()) throw { name: 'AbortError' };
       }
       if (!TM.tilawa) {
         setP('تنزيل النموذج…', .12);
+        const updatedTo = pick.updated;
         TM.tilawa = await TM.mod.createTilawa({
           telemetry: false,
           tier: 'auto',
@@ -10321,9 +10459,11 @@ THE SOFTWARE.
           }
         });
         tmRefTried = false; TM.ref = undefined; TM.lines = new Map();
+        if (updatedTo) toast('تم تحديث نموذج التسميع إلى ' + updatedTo + ' ✓', 'ok', 4500);
       }
       if (!alive()) { TM.abort.abort(); throw { name: 'AbortError' }; }
-      const s = S.surah;
+      const selS = document.getElementById('tmSurahSel');
+      const s = clamp(parseInt(selS && selS.value, 10) || S.surah, 1, 114);
       const fromInput = document.getElementById('tmFrom');
       const from = clamp(parseInt(fromInput && fromInput.value, 10) || 1, 1, ayahCount(s));
       TM.surah = s; TM.from = from; TM.to = ayahCount(s);
@@ -12208,6 +12348,6 @@ Z\x8B\0mm\0\xCF~6\0	\xCB'\0FO\xB7\0\x9Ef?\0-\xEA_\0\xBA'u\0\xE5\xEB\xC7\0={\xF1
 
 </script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"cfb6543e268d4ceb92c8170675caa481","r":1,"spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6d12a152d95f298',t:'MTc5Nzc5NjEwNA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6d12a152d95f298',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6d1a0011ea8e712',t:'MTc5NzgwMDkzNA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6d1a0011ea8e712',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
